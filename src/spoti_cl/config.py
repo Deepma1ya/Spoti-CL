@@ -16,7 +16,7 @@ DEFAULTS: dict[str, Any] = {
     "format": "best",
     "quality": 320,
     "threads": 4,
-    "output": "downloads",
+    "output": "downloads/spoti-cl",
     "embed_cover": True,
     "embed_metadata": True,
     "lyrics": False,

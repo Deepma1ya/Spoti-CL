@@ -10,7 +10,7 @@ from .config import Config
 from .models import Candidate, Collection, Match, Track
 from .urls import SpotifyLinkError, SpotifyRef, parse_link
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "SpotiCL",

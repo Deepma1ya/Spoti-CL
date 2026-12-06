@@ -94,38 +94,54 @@ Nothing is scraped from a logged-in session and no cookie is required.
 
 ## Install
 
-Requires Python 3.10+, `ffmpeg` on the PATH, and network access.
+Requires Python 3.10+ and network access. `ffmpeg` is needed for mp3/flac
+conversion (the installer prints the command if it is missing).
 
-### Windows - double click the installer
+### One command — Windows
 
-```bat
-install.bat
+```powershell
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Deepma1ya/Spoti-CL/main/install.ps1 | iex"
 ```
 
-That finds a working Python (it skips broken or half removed installs), builds
-a virtual environment under `%LOCALAPPDATA%\spoti-cl`, installs the package,
-drops the command shims into `%LOCALAPPDATA%\spoti-cl\bin`, adds that folder
-to your user PATH and verifies the result. Open a **new** terminal afterwards
-and run `spoti-cl`.
+That is the whole thing. It finds a working Python, clones the repository,
+builds a virtual environment, installs Spoti-CL, drops the `spoti-cl` and
+`spotidl` commands onto your PATH and verifies them. Run it again any time to
+update. `uninstall.bat` in the repository removes everything, including the
+PATH entry.
 
-`uninstall.bat` removes all of it, including the PATH entry.
+Open a **new** terminal afterwards and type `spoti-cl`.
 
-If you prefer to do it by hand:
+### Interactive UI
 
-```bat
-git clone https://github.com/Deepma1ya/Spoti-CL.git
-cd Spoti-CL
-python -m venv .venv
-.venv\Scripts\activate
-pip install -e .
-spoti-cl doctor            # checks yt-dlp, ffmpeg, mutagen and the API
+The shell is a full terminal UI: block-letter logo, a framed input with key
+hints, animated spinners while metadata and audio sources resolve, and a live
+per-track table during downloads.
+
+```
+  ██████ ████    ███   ██████ ███            ███   ██
+ ██     ██  ██ ██  ██   ██    ██           ██     ██
+  ███   ████   ██  ██   ██    ██    ████   ██     ██
+     ██ ██     ██  ██   ██    ██           ██     ██
+ ████   ██      ███     ██   ███            ███   ██████
+
+                    /update to install v0.2.0
+
+  downloads E:\Projects\Spotify DRM free Commannd line\downloads\spoti-cl
+
+  │ Paste a Spotify link or type a command...  "get <link> -f mp3"
+
+  ~                         tab complete   ctrl+c cancel   ctrl+d exit
 ```
 
-`pip install -e .` pulls in `yt-dlp`, `httpx` and `mutagen`. `ffmpeg` has to be
-installed separately (`winget install Gyan.FFmpeg`, `brew install ffmpeg`,
-`apt install ffmpeg`). The installer tells you if it is missing.
+Paste a Spotify link and hit enter. `tab` completes commands and flags,
+`ctrl+c` cancels, `ctrl+d` leaves. `/update` prints the one-command installer.
 
-### macOS and Linux
+**Downloads land in `downloads/spoti-cl/`** by default, relative to wherever
+the shell was started. `cd` changes that folder.
+
+### Manual install
+
+Windows without the one-liner: double-click `install.bat`. macOS/Linux:
 
 ```bash
 git clone https://github.com/Deepma1ya/Spoti-CL.git
@@ -136,14 +152,11 @@ pip install -e .
 spoti-cl doctor
 ```
 
-Or install it globally with [pipx](https://pipx.pypa.io):
+Or globally with [pipx](https://pipx.pypa.io): `pipx install spoti-cl`.
 
-```bash
-pipx install spoti-cl
-```
-
-The command is installed as `spoti-cl`. A `spotidl` alias is installed alongside
-it, so either name works.
+`pip install -e .` pulls in `yt-dlp`, `httpx`, `mutagen`, `rich` and
+`prompt-toolkit`. `ffmpeg` has to be installed separately
+(`winget install Gyan.FFmpeg`, `brew install ffmpeg`, `apt install ffmpeg`).
 
 ---
 

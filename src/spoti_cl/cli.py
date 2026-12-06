@@ -474,9 +474,9 @@ def cmd_version(args: argparse.Namespace, printer: Printer) -> int:
 
 def cmd_shell(args: argparse.Namespace, printer: Printer) -> int:
     """Open the interactive shell."""
-    from .shell import InteractiveShell
+    from .tui import SpotiTUI
 
-    return InteractiveShell(config=Config.load()).run()
+    return SpotiTUI(config=Config.load()).run()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -484,9 +484,9 @@ def main(argv: list[str] | None = None) -> int:
 
     # No arguments at all means "open the shell".
     if not arguments:
-        from .shell import InteractiveShell
+        from .tui import SpotiTUI
 
-        return InteractiveShell(config=Config.load()).run()
+        return SpotiTUI(config=Config.load()).run()
 
     parser = build_parser()
     args = parser.parse_args(arguments)
