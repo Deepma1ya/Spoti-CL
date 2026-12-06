@@ -28,107 +28,26 @@ from .api import SpotiCL
 from .config import Config
 from .models import Collection, Track
 
-# The wordmark is a 6x9 pixel font. "█" is the lit face and "." is the dark
-# inset window inside the thick strokes; a space is transparent. Half-block
-# packing turns two pixel rows into one terminal row, which keeps the logo
-# close to the reference proportions.
-_FONT: dict[str, list[str]] = {
-    "s": [
-        " ████ ",
-        "██████",
-        "██....",
-        "██....",
-        "██████",
-        "....██",
-        "....██",
-        "██████",
-        " ████ ",
-    ],
-    "p": [
-        " ████ ",
-        "██████",
-        "██..██",
-        "██..██",
-        "██..██",
-        "██████",
-        "██    ",
-        "██    ",
-        "██    ",
-    ],
-    "o": [
-        " ████ ",
-        "██████",
-        "██..██",
-        "██..██",
-        "██..██",
-        "██..██",
-        "██..██",
-        "██████",
-        " ████ ",
-    ],
-    "t": [
-        "..██..",
-        "..██..",
-        " ████ ",
-        " ████ ",
-        "..██..",
-        "..██..",
-        "..██..",
-        "..██..",
-        "..██..",
-    ],
-    "i": [
-        "..██..",
-        "..██..",
-        "      ",
-        "..██..",
-        "..██..",
-        "..██..",
-        "..██..",
-        "..██..",
-        "..██..",
-    ],
-    "-": [
-        "      ",
-        "      ",
-        "      ",
-        "      ",
-        " ████ ",
-        " ████ ",
-        "      ",
-        "      ",
-        "      ",
-    ],
-    "c": [
-        " ████ ",
-        "█████ ",
-        "██....",
-        "██....",
-        "██....",
-        "██....",
-        "██....",
-        "█████ ",
-        " ████ ",
-    ],
-    "l": [
-        "..██..",
-        "..██..",
-        "..██..",
-        "..██..",
-        "..██..",
-        "..██..",
-        "..██..",
-        "..██..",
-        "..████",
-    ],
-}
-
-_FONT_WIDTH = 6
-_FONT_HEIGHT = 9
-_FONT_GAP = 2
-# The reference wordmark is split in two: a muted half and a bright half.
-_LOGO_LEFT = ("#808080", "#242424")
-_LOGO_RIGHT = ("#f2f2f2", "#3d3d3d")
+# Figlet "ANSI Regular" wordmark. The shading is the block density of the art
+# itself, so the glyphs are drawn verbatim; colour carries the muted/bright
+# split from the reference landing view.
+_ART: tuple[str, ...] = (
+    '  ██████  ██▓███   ▒█████  ▄▄▄█████▓ ██▓       ▄████▄   ██▓    ',
+    '▒██    ▒ ▓██░  ██▒▒██▒  ██▒▓  ██▒ ▓▒▓██▒      ▒██▀ ▀█  ▓██▒    ',
+    '░ ▓██▄   ▓██░ ██▓▒▒██░  ██▒▒ ▓██░ ▒░▒██▒      ▒▓█    ▄ ▒██░    ',
+    '  ▒   ██▒▒██▄█▓▒ ▒▒██   ██░░ ▓██▓ ░ ░██░      ▒▓▓▄ ▄██▒▒██░    ',
+    '▒██████▒▒▒██▒ ░  ░░ ████▓▒░  ▒██▒ ░ ░██░ ▄▄▄▄ ▒ ▓███▀ ░░██████▒',
+    '▒ ▒▓▒ ▒ ░▒▓▒░ ░  ░░ ▒░▒░▒░   ▒ ░░   ░▓        ░ ░▒ ▒  ░░ ▒░▓  ░',
+    '░ ░▒  ░ ░░▒ ░       ░ ▒ ▒░     ░     ▒ ░        ░  ▒   ░ ░ ▒  ░',
+    '░  ░  ░  ░░       ░ ░ ░ ▒    ░       ▒ ░      ░          ░ ░   ',
+    '      ░               ░ ░            ░        ░ ░          ░  ░',
+    '                                              ░                ',
+)
+_ART_WIDTH = max(len(line) for line in _ART)
+# The seam sits in the gutter between "SPOT" and "I-CL".
+_LOGO_SPLIT = 37
+_LOGO_LEFT = "#808080"
+_LOGO_RIGHT = "#f2f2f2"
 
 SPINNER_FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 
@@ -159,68 +78,21 @@ def looks_like_link(token: str) -> bool:
     )
 
 
-def _logo_matrix(word: str) -> tuple[list[list[str | None]], list[list[bool]]]:
-    """Return per-pixel colours and stroke flags for the wordmark."""
-    glyphs = [_FONT.get(char.lower(), _FONT["-"]) for char in word]
-    if not glyphs:
-        return [], []
-    width = len(glyphs) * _FONT_WIDTH + (len(glyphs) - 1) * _FONT_GAP
-    colours: list[list[str | None]] = [[None] * width for _ in range(_FONT_HEIGHT)]
-    ink = [[False] * width for _ in range(_FONT_HEIGHT)]
-    middle = len(glyphs) / 2
-    for index, glyph in enumerate(glyphs):
-        rim, face = _LOGO_LEFT if index < middle else _LOGO_RIGHT
-        left = index * (_FONT_WIDTH + _FONT_GAP)
-        for row, line in enumerate(glyph):
-            for column, char in enumerate(line):
-                if char == "█":
-                    colours[row][left + column] = rim
-                    ink[row][left + column] = True
-                elif char == ".":
-                    colours[row][left + column] = face
-    return colours, ink
-
-
 def build_logo(word: str = "spoti-cl") -> list[str]:
-    """Return the plain half-block rows for the landing banner."""
-    _, ink = _logo_matrix(word)
-    if not ink:
-        return [""] * 5
-    rows: list[str] = []
-    for top in range(0, _FONT_HEIGHT, 2):
-        bottom = top + 1
-        line: list[str] = []
-        for column in range(len(ink[0])):
-            up = ink[top][column]
-            down = bottom < _FONT_HEIGHT and ink[bottom][column]
-            line.append("█" if up and down else "▀" if up else "▄" if down else " ")
-        rows.append("".join(line))
-    return rows
+    """Return the wordmark rows as plain text."""
+    return list(_ART)
 
 
 def logo_text(word: str = "spoti-cl") -> list[Text]:
-    """Return the coloured half-block rows, tile face included."""
-    colours, _ = _logo_matrix(word)
-    if not colours:
-        return []
+    """Return the wordmark rows with the muted/bright split applied."""
     rows: list[Text] = []
-    for top in range(0, _FONT_HEIGHT, 2):
-        bottom = top + 1
+    for line in _ART:
         text = Text()
-        for column in range(len(colours[0])):
-            up = colours[top][column]
-            down = colours[bottom][column] if bottom < _FONT_HEIGHT else None
-            if up and down:
-                if up == down:
-                    text.append("█", style=up)
-                else:
-                    text.append("▀", style=f"{up} on {down}")
-            elif up:
-                text.append("▀", style=up)
-            elif down:
-                text.append("▄", style=down)
-            else:
+        for column, char in enumerate(line):
+            if char == " ":
                 text.append(" ")
+            else:
+                text.append(char, style=_LOGO_LEFT if column < _LOGO_SPLIT else _LOGO_RIGHT)
         rows.append(text)
     return rows
 
@@ -350,12 +222,15 @@ class SpotiTUI:
         if self.console.is_terminal:
             os.system("cls" if os.name == "nt" else "clear")
 
-        # Headroom above the wordmark, then the two-tone pixel logo.
+        # Headroom above the wordmark, then the two-tone ANSI block logo.
         self.console.print()
         self.console.print()
-        if self.console.width >= 64:
+        if self.console.width >= _ART_WIDTH + 2:
+            gutter = " " * ((self.console.width - _ART_WIDTH) // 2)
             for row in logo_text():
-                self.console.print(row, justify="center")
+                line = Text(gutter)
+                line.append_text(row)
+                self.console.print(line, no_wrap=True, overflow="ignore")
         else:
             self.console.print(Text("spoti-cl", style="bold white"), justify="center")
 

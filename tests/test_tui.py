@@ -2,20 +2,35 @@
 
 from __future__ import annotations
 
-from spoti_cl.tui import SPINNER_FRAMES, build_logo, looks_like_link, split_command
+from spoti_cl.tui import (
+    SPINNER_FRAMES,
+    _ART,
+    _LOGO_LEFT,
+    _LOGO_RIGHT,
+    build_logo,
+    logo_text,
+    looks_like_link,
+    split_command,
+)
 
 
-def test_logo_has_five_rows_and_every_row_same_width() -> None:
+def test_logo_rows_match_the_art_block() -> None:
     rows = build_logo()
-    assert len(rows) == 5
+    assert len(rows) == len(_ART)
     assert len({len(row) for row in rows}) == 1
     assert any("█" in row for row in rows)
+    assert any("░" in row for row in rows)
 
 
-def test_logo_custom_word() -> None:
-    rows = build_logo("cli")
-    assert len(rows) == 5
-    assert len({len(row) for row in rows}) == 1
+def test_logo_text_splits_muted_and_bright_halves() -> None:
+    rows = logo_text()
+    assert len(rows) == len(_ART)
+    styles = {
+        span.style for row in rows for span in row._spans if span.style
+    }
+    assert styles == {_LOGO_LEFT, _LOGO_RIGHT}
+    # The last glyph is on the bright side of the seam.
+    assert _LOGO_RIGHT in rows[0]._spans[-1].style
 
 
 def test_split_command_preserves_case_and_paths() -> None:

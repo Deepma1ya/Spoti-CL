@@ -104,17 +104,22 @@ Open a **new** terminal afterwards and type `spoti-cl`.
 
 ### Interactive UI
 
-The shell is a full terminal UI: a two-tone pixel wordmark, the `/update`
+The shell is a full terminal UI: a two-tone ANSI block wordmark, the `/update`
 line, a filled input card with a left accent rail, key hints underneath,
 animated spinners while metadata and audio sources resolve, and a live
 per-track table during downloads.
 
 ```console
-▄████▄  ▄████▄  ▄████▄    ██      ██            ▄████     ██
-██      ██  ██  ██  ██   ████     ▄▄            ██        ██
-▀▀▀▀██  ██▄▄██  ██  ██    ██      ██     ████   ██        ██
-▄▄▄▄██  ██      ██▄▄██    ██      ██            ██▄▄▄     ██
- ▀▀▀▀   ▀▀       ▀▀▀▀     ▀▀      ▀▀             ▀▀▀▀     ▀▀▀▀
+  ██████  ██▓███   ▒█████  ▄▄▄█████▓ ██▓       ▄████▄   ██▓
+▒██    ▒ ▓██░  ██▒▒██▒  ██▒▓  ██▒ ▓▒▓██▒      ▒██▀ ▀█  ▓██▒
+░ ▓██▄   ▓██░ ██▓▒▒██░  ██▒▒ ▓██░ ▒░▒██▒      ▒▓█    ▄ ▒██░
+  ▒   ██▒▒██▄█▓▒ ▒▒██   ██░░ ▓██▓ ░ ░██░      ▒▓▓▄ ▄██▒▒██░
+▒██████▒▒▒██▒ ░  ░░ ████▓▒░  ▒██▒ ░ ░██░ ▄▄▄▄ ▒ ▓███▀ ░░██████▒
+▒ ▒▓▒ ▒ ░▒▓▒░ ░  ░░ ▒░▒░▒░   ▒ ░░   ░▓        ░ ░▒ ▒  ░░ ▒░▓  ░
+░ ░▒  ░ ░░▒ ░       ░ ▒ ▒░     ░     ▒ ░        ░  ▒   ░ ░ ▒  ░
+░  ░  ░  ░░       ░ ░ ░ ▒    ░       ▒ ░      ░          ░ ░
+      ░               ░ ░            ░        ░ ░          ░  ░
+                                              ░
 
                     /update to install v0.2.0
 
@@ -124,10 +129,10 @@ per-track table during downloads.
   ~  downloads/spoti-cl                    tab complete   ctrl+p commands
 ```
 
-In a colour terminal the left half of the wordmark is muted grey on a dark
-tile, the right half bright white on a lighter one. Paste a Spotify link and
-hit enter. `tab` completes commands and flags, `ctrl+p` prints the command
-list, `ctrl+l` repaints the landing view, `ctrl+d` leaves.
+In a colour terminal the left half of the wordmark is muted grey and the
+right half bright white. Paste a Spotify link and hit enter. `tab` completes
+commands and flags, `ctrl+p` prints the command list, `ctrl+l` repaints the
+landing view, `ctrl+d` leaves.
 
 **Downloads land in `downloads/spoti-cl/`** by default, relative to wherever
 the shell was started. `cd` changes that folder.
