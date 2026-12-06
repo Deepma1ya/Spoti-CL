@@ -8,6 +8,7 @@ pipes such as ``spoti-cl stream <link> | ffmpeg ...``.
 from __future__ import annotations
 
 import argparse
+import os
 import shlex
 import shutil
 import subprocess
@@ -199,7 +200,12 @@ class SpotiTUI:
 
     # -------------------------------------------------------------- banner
     def banner(self) -> None:
-        self.console.clear()
+        if self.console.is_terminal:
+            os.system("cls" if os.name == "nt" else "clear")
+
+        # OpenCode leaves headroom above the logo.
+        self.console.print()
+        self.console.print()
         rows = build_logo()
         width = max(len(row) for row in rows)
         for row in rows:
@@ -209,6 +215,7 @@ class SpotiTUI:
                 text.append(char, style=f"rgb({shade},{shade},{shade})")
             self.console.print(text, justify="center")
 
+        self.console.print()
         hint = Text.assemble(
             ("/update", "bold orange1"),
             (" to install ", "bright_black"),
@@ -216,12 +223,8 @@ class SpotiTUI:
         )
         self.console.print(hint, justify="center")
         self.console.print()
-        self.console.print(
-            Text.assemble(
-                ("  downloads ", "bright_black"),
-                (str(self.cwd), "bold white"),
-            )
-        )
+        self.console.print(Text("  downloads ", "bright_black"), end="")
+        self.console.print(Text(str(self.cwd), "bold white"))
         self.console.print()
 
     @staticmethod
@@ -245,7 +248,7 @@ class SpotiTUI:
             from prompt_toolkit.application import Application
             from prompt_toolkit.completion import WordCompleter
             from prompt_toolkit.key_binding import KeyBindings
-            from prompt_toolkit.layout.containers import HSplit, VSplit, Window
+            from prompt_toolkit.layout.containers import HSplit, VSplit, Window, WindowAlign
             from prompt_toolkit.layout.controls import FormattedTextControl
             from prompt_toolkit.layout.layout import Layout
             from prompt_toolkit.styles import Style
@@ -254,18 +257,20 @@ class SpotiTUI:
             area = TextArea(
                 height=2,
                 # TextArea has no placeholder argument in prompt_toolkit 3.x.
-                # A callable prompt shows the hint until the first keystroke.
+                # A callable prompt keeps the marker visible and shows the hint
+                # until the first keystroke.
                 prompt=lambda: (
-                    [("class:placeholder", PLACEHOLDER)]
-                    if not area.buffer.text
-                    else [("class:prompt", "❯ ")]
+                    [("class:prompt", "❯ ")]
+                    + ([("class:placeholder", PLACEHOLDER)] if not area.buffer.text else [])
                 ),
                 multiline=False,
                 completer=WordCompleter(
                     list(COMMANDS) + list(BUILTINS) + ["-f mp3", "-f flac", "--isrc"],
                     ignore_case=True,
                 ),
+                style="class:inputbox",
             )
+            area.buffer.cursor_position = 0
 
             def footer() -> list[tuple[str, str]]:
                 return [
@@ -282,13 +287,28 @@ class SpotiTUI:
                     VSplit(
                         [
                             Window(width=1, char="│", style="class:accent"),
-                            Window(width=1, char=" "),
+                            Window(width=1, char=" ", style="class:inputbox"),
                             area,
+                            Window(width=1, char=" ", style="class:inputbox"),
                         ],
                         height=2,
                     ),
                     Window(height=1),
-                    Window(content=FormattedTextControl(footer), height=1),
+                    VSplit(
+                        [
+                            Window(
+                                width=4,
+                                content=FormattedTextControl(
+                                    lambda: [("class:muted", "  ~")]
+                                ),
+                            ),
+                            Window(
+                                content=FormattedTextControl(footer),
+                                align=WindowAlign.RIGHT,
+                            ),
+                        ],
+                        height=1,
+                    ),
                 ]
             )
 
@@ -317,6 +337,7 @@ class SpotiTUI:
                     [
                         ("accent", "ansiyellow bold"),
                         ("prompt", "ansicyan bold"),
+                        ("inputbox", "bg:#1c1c1c #d0d0d0"),
                         ("key", "bold"),
                         ("muted", "ansibrightblack"),
                         ("placeholder", "ansibrightblack"),
@@ -339,11 +360,7 @@ class SpotiTUI:
 
     # ----------------------------------------------------------------- run
     def run(self) -> int:
-        self.console.print(
-            Text("  Spotify links to high quality audio. No client id, no account.", "bright_black")
-        )
-        self.console.print(Text("  type help for commands, exit to leave", "bright_black"))
-        self.console.print()
+        self.banner()
         while True:
             line = self._read()
             if line is None:
