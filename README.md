@@ -23,28 +23,19 @@ between commands, so the second command is as fast as the first.
 ```console
 $ spoti-cl
 
-  ____          _    _  _   _      _
-/ ___|___  ___| | _(_) || |_(_)  / __|
-\___ \ _ \/ __| |/ / | ||  _| \ \/ /
- ___) |  __/ (__|   <| || |___ \  /
-|____/ \___|\___|_|\_|_||_|_/ /_/
+                                spoti-cl
+                        /update to install v0.2.0
 
-  Spoti-CL 0.1.0
-  Spotify links to high quality audio. No client id, no account.
-
-  downloads go to E:\Projects\Spotify DRM free Commannd line
-  paste a Spotify link to download it
-  type help for commands, exit to quit
+  ▌
+  ▌  Paste a Spotify link... "get <link> -f flac"
+  ▌
+  ▌
+  ~  downloads/spoti-cl             tab complete   ctrl+p commands
 
 spoti-cl > https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r
-1 track(s) queued -> E:\Projects\Spotify DRM free Commannd line\proof
+1 track(s) queued -> downloads/spoti-cl
 format=best quality=320
-ok E:\Projects\Spotify DRM free Commannd line\proof\Radiohead - Creep.webm
-
-spoti-cl [proof] > get https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M -f mp3 -n 5
-spoti-cl [proof] > play https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT
-spoti-cl [proof] > serve --port 8765
-spoti-cl [proof] > exit
+ok downloads/spoti-cl/Radiohead - Creep.webm
 ```
 
 **A bare Spotify link is a download.** Paste it, hit enter, done.
@@ -113,28 +104,30 @@ Open a **new** terminal afterwards and type `spoti-cl`.
 
 ### Interactive UI
 
-The shell is a full terminal UI: block-letter logo, a framed input with key
-hints, animated spinners while metadata and audio sources resolve, and a live
+The shell is a full terminal UI: a two-tone pixel wordmark, the `/update`
+line, a filled input card with a left accent rail, key hints underneath,
+animated spinners while metadata and audio sources resolve, and a live
 per-track table during downloads.
 
-```
-  ██████ ████    ███   ██████ ███            ███   ██
- ██     ██  ██ ██  ██   ██    ██           ██     ██
-  ███   ████   ██  ██   ██    ██    ████   ██     ██
-     ██ ██     ██  ██   ██    ██           ██     ██
- ████   ██      ███     ██   ███            ███   ██████
+```console
+▄████▄  ▄████▄  ▄████▄    ██      ██            ▄████     ██
+██      ██  ██  ██  ██   ████     ▄▄            ██        ██
+▀▀▀▀██  ██▄▄██  ██  ██    ██      ██     ████   ██        ██
+▄▄▄▄██  ██      ██▄▄██    ██      ██            ██▄▄▄     ██
+ ▀▀▀▀   ▀▀       ▀▀▀▀     ▀▀      ▀▀             ▀▀▀▀     ▀▀▀▀
 
                     /update to install v0.2.0
 
-  downloads E:\Projects\Spotify DRM free Commannd line\downloads\spoti-cl
-
-  │ Paste a Spotify link or type a command...  "get <link> -f mp3"
-
-  ~                         tab complete   ctrl+c cancel   ctrl+d exit
+  ▌  Paste a Spotify link... "get <link> -f flac"
+  ▌
+  ▌
+  ~  downloads/spoti-cl                    tab complete   ctrl+p commands
 ```
 
-Paste a Spotify link and hit enter. `tab` completes commands and flags,
-`ctrl+c` cancels, `ctrl+d` leaves. `/update` prints the one-command installer.
+In a colour terminal the left half of the wordmark is muted grey on a dark
+tile, the right half bright white on a lighter one. Paste a Spotify link and
+hit enter. `tab` completes commands and flags, `ctrl+p` prints the command
+list, `ctrl+l` repaints the landing view, `ctrl+d` leaves.
 
 **Downloads land in `downloads/spoti-cl/`** by default, relative to wherever
 the shell was started. `cd` changes that folder.

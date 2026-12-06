@@ -28,24 +28,114 @@ from .api import SpotiCL
 from .config import Config
 from .models import Collection, Track
 
-# The logo is drawn from 6-column glyphs so every row lines up.
-_GLYPHS: dict[str, list[str]] = {
-    "s": [" █████", "██    ", " ███  ", "    ██", "████  "],
-    "p": ["████  ", "██  ██", "████  ", "██    ", "██    "],
-    "o": [" ███  ", "██  ██", "██  ██", "██  ██", " ███  "],
-    "t": ["██████", "  ██  ", "  ██  ", "  ██  ", "  ██  "],
-    "i": ["███   ", " ██   ", " ██   ", " ██   ", "███   "],
-    "-": ["      ", "      ", "████  ", "      ", "      "],
-    "c": [" ███  ", "██    ", "██    ", "██    ", " ███  "],
-    "l": ["██    ", "██    ", "██    ", "██    ", "██████"],
+# The wordmark is a 6x9 pixel font. "█" is the lit face and "." is the dark
+# inset window inside the thick strokes; a space is transparent. Half-block
+# packing turns two pixel rows into one terminal row, which keeps the logo
+# close to the reference proportions.
+_FONT: dict[str, list[str]] = {
+    "s": [
+        " ████ ",
+        "██████",
+        "██....",
+        "██....",
+        "██████",
+        "....██",
+        "....██",
+        "██████",
+        " ████ ",
+    ],
+    "p": [
+        " ████ ",
+        "██████",
+        "██..██",
+        "██..██",
+        "██..██",
+        "██████",
+        "██    ",
+        "██    ",
+        "██    ",
+    ],
+    "o": [
+        " ████ ",
+        "██████",
+        "██..██",
+        "██..██",
+        "██..██",
+        "██..██",
+        "██..██",
+        "██████",
+        " ████ ",
+    ],
+    "t": [
+        "..██..",
+        "..██..",
+        " ████ ",
+        " ████ ",
+        "..██..",
+        "..██..",
+        "..██..",
+        "..██..",
+        "..██..",
+    ],
+    "i": [
+        "..██..",
+        "..██..",
+        "      ",
+        "..██..",
+        "..██..",
+        "..██..",
+        "..██..",
+        "..██..",
+        "..██..",
+    ],
+    "-": [
+        "      ",
+        "      ",
+        "      ",
+        "      ",
+        " ████ ",
+        " ████ ",
+        "      ",
+        "      ",
+        "      ",
+    ],
+    "c": [
+        " ████ ",
+        "█████ ",
+        "██....",
+        "██....",
+        "██....",
+        "██....",
+        "██....",
+        "█████ ",
+        " ████ ",
+    ],
+    "l": [
+        "..██..",
+        "..██..",
+        "..██..",
+        "..██..",
+        "..██..",
+        "..██..",
+        "..██..",
+        "..██..",
+        "..████",
+    ],
 }
+
+_FONT_WIDTH = 6
+_FONT_HEIGHT = 9
+_FONT_GAP = 2
+# The reference wordmark is split in two: a muted half and a bright half.
+_LOGO_LEFT = ("#808080", "#242424")
+_LOGO_RIGHT = ("#f2f2f2", "#3d3d3d")
 
 SPINNER_FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 
 COMMANDS = ("get", "info", "stream", "search", "serve", "doctor", "config", "version")
 BUILTINS = ("help", "exit", "quit", "clear", "cd", "pwd", "ls", "play", "verbose", "update")
 
-PLACEHOLDER = 'Paste a Spotify link or type a command...  "get <link> -f mp3"'
+PLACEHOLDER = 'Paste a Spotify link... "get <link> -f flac"'
 
 
 def split_command(line: str) -> list[str]:
@@ -69,12 +159,69 @@ def looks_like_link(token: str) -> bool:
     )
 
 
+def _logo_matrix(word: str) -> tuple[list[list[str | None]], list[list[bool]]]:
+    """Return per-pixel colours and stroke flags for the wordmark."""
+    glyphs = [_FONT.get(char.lower(), _FONT["-"]) for char in word]
+    if not glyphs:
+        return [], []
+    width = len(glyphs) * _FONT_WIDTH + (len(glyphs) - 1) * _FONT_GAP
+    colours: list[list[str | None]] = [[None] * width for _ in range(_FONT_HEIGHT)]
+    ink = [[False] * width for _ in range(_FONT_HEIGHT)]
+    middle = len(glyphs) / 2
+    for index, glyph in enumerate(glyphs):
+        rim, face = _LOGO_LEFT if index < middle else _LOGO_RIGHT
+        left = index * (_FONT_WIDTH + _FONT_GAP)
+        for row, line in enumerate(glyph):
+            for column, char in enumerate(line):
+                if char == "█":
+                    colours[row][left + column] = rim
+                    ink[row][left + column] = True
+                elif char == ".":
+                    colours[row][left + column] = face
+    return colours, ink
+
+
 def build_logo(word: str = "spoti-cl") -> list[str]:
-    """Return the block-letter rows for the landing banner."""
-    letters = [_GLYPHS.get(ch.lower(), _GLYPHS["-"]) for ch in word]
+    """Return the plain half-block rows for the landing banner."""
+    _, ink = _logo_matrix(word)
+    if not ink:
+        return [""] * 5
     rows: list[str] = []
-    for index in range(5):
-        rows.append(" ".join(letter[index] for letter in letters))
+    for top in range(0, _FONT_HEIGHT, 2):
+        bottom = top + 1
+        line: list[str] = []
+        for column in range(len(ink[0])):
+            up = ink[top][column]
+            down = bottom < _FONT_HEIGHT and ink[bottom][column]
+            line.append("█" if up and down else "▀" if up else "▄" if down else " ")
+        rows.append("".join(line))
+    return rows
+
+
+def logo_text(word: str = "spoti-cl") -> list[Text]:
+    """Return the coloured half-block rows, tile face included."""
+    colours, _ = _logo_matrix(word)
+    if not colours:
+        return []
+    rows: list[Text] = []
+    for top in range(0, _FONT_HEIGHT, 2):
+        bottom = top + 1
+        text = Text()
+        for column in range(len(colours[0])):
+            up = colours[top][column]
+            down = colours[bottom][column] if bottom < _FONT_HEIGHT else None
+            if up and down:
+                if up == down:
+                    text.append("█", style=up)
+                else:
+                    text.append("▀", style=f"{up} on {down}")
+            elif up:
+                text.append("▀", style=up)
+            elif down:
+                text.append("▄", style=down)
+            else:
+                text.append(" ")
+        rows.append(text)
     return rows
 
 
@@ -203,29 +350,22 @@ class SpotiTUI:
         if self.console.is_terminal:
             os.system("cls" if os.name == "nt" else "clear")
 
-        # OpenCode leaves headroom above the logo.
+        # Headroom above the wordmark, then the two-tone pixel logo.
         self.console.print()
         self.console.print()
-        rows = build_logo()
-        width = max(len(row) for row in rows)
-        for row in rows:
-            text = Text()
-            for index, char in enumerate(row):
-                shade = int(70 + 185 * (index / max(1, width - 1)))
-                text.append(char, style=f"rgb({shade},{shade},{shade})")
-            self.console.print(text, justify="center")
+        if self.console.width >= 64:
+            for row in logo_text():
+                self.console.print(row, justify="center")
+        else:
+            self.console.print(Text("spoti-cl", style="bold white"), justify="center")
 
         self.console.print()
         hint = Text.assemble(
-            ("/update", "bold orange1"),
-            (" to install ", "bright_black"),
+            ("/update", "bold #fab283"),
+            (" to install ", "#6f6f6f"),
             (f"v{self._version()}", "bold white"),
         )
         self.console.print(hint, justify="center")
-        self.console.print()
-        self.console.print(Text("  downloads ", "bright_black"), end="")
-        self.console.print(Text(str(self.cwd), "bold white"))
-        self.console.print()
 
     @staticmethod
     def _version() -> str:
@@ -234,8 +374,12 @@ class SpotiTUI:
         return __version__
 
     # --------------------------------------------------------------- input
+    def _short_cwd(self) -> str:
+        parts = self.cwd.parts
+        return "/".join(parts[-2:]) if len(parts) >= 2 else str(self.cwd)
+
     def _read(self) -> str | None:
-        """Read one line. Uses a framed prompt in a real terminal."""
+        """Read one line. Uses the framed prompt in a real terminal."""
         if not sys.stdin.isatty() or not sys.stdout.isatty():
             try:
                 return input("spoti-cl > ")
@@ -248,22 +392,22 @@ class SpotiTUI:
             from prompt_toolkit.application import Application
             from prompt_toolkit.completion import WordCompleter
             from prompt_toolkit.key_binding import KeyBindings
-            from prompt_toolkit.layout.containers import HSplit, VSplit, Window, WindowAlign
+            from prompt_toolkit.layout.containers import (
+                Float,
+                FloatContainer,
+                HSplit,
+                VSplit,
+                Window,
+            )
             from prompt_toolkit.layout.controls import FormattedTextControl
             from prompt_toolkit.layout.layout import Layout
             from prompt_toolkit.styles import Style
             from prompt_toolkit.widgets import TextArea
 
             area = TextArea(
-                height=2,
-                # TextArea has no placeholder argument in prompt_toolkit 3.x.
-                # A callable prompt keeps the marker visible and shows the hint
-                # until the first keystroke.
-                prompt=lambda: (
-                    [("class:prompt", "❯ ")]
-                    + ([("class:placeholder", PLACEHOLDER)] if not area.buffer.text else [])
-                ),
+                height=1,
                 multiline=False,
+                wrap_lines=False,
                 completer=WordCompleter(
                     list(COMMANDS) + list(BUILTINS) + ["-f mp3", "-f flac", "--isrc"],
                     ignore_case=True,
@@ -272,40 +416,92 @@ class SpotiTUI:
             )
             area.buffer.cursor_position = 0
 
+            margin = 7 if self.console.width >= 64 else 1
+
             def footer() -> list[tuple[str, str]]:
-                return [
-                    ("class:muted", "  ~  "),
-                    ("class:muted", "     "),
-                    ("class:key", "tab"), ("class:muted", " complete   "),
-                    ("class:key", "ctrl+c"), ("class:muted", " cancel   "),
-                    ("class:key", "ctrl+d"), ("class:muted", " exit"),
+                tail = self._short_cwd()
+                right: list[tuple[str, str]] = [
+                    ("class:key", "tab"),
+                    ("class:hint", " complete   "),
+                    ("class:key", "ctrl+p"),
+                    ("class:hint", " commands"),
                 ]
+                right_width = sum(len(part) for _, part in right)
+                left_width = 3 + len(tail)
+                try:
+                    from prompt_toolkit.application import get_app
+
+                    columns = get_app().output.get_size().columns
+                except Exception:
+                    columns = self.console.width
+                gap = max(2, columns - 2 * margin - left_width - right_width)
+                return [
+                    ("class:tilde", "~"),
+                    ("class:hint", "  " + tail),
+                    ("class:hint", " " * gap),
+                    *right,
+                ]
+
+            # The text row sits one line below the top of the box, like the
+            # reference. Two empty lines follow, so the box reads as a card.
+            text_row = VSplit(
+                [
+                    Window(width=2, char=" ", style="class:inputbox"),
+                    area,
+                    Window(width=2, char=" ", style="class:inputbox"),
+                ],
+                height=1,
+            )
+            box = HSplit(
+                [
+                    Window(height=1, char=" ", style="class:inputbox"),
+                    text_row,
+                    Window(height=1, char=" ", style="class:inputbox"),
+                    Window(height=1, char=" ", style="class:inputbox"),
+                ],
+                style="class:inputbox",
+            )
+
+            # The hint floats over the empty buffer so the cursor stays at the
+            # start of the line, exactly where the reference puts it.
+            box_with_hint = FloatContainer(
+                content=box,
+                floats=[
+                    Float(
+                        content=Window(
+                            FormattedTextControl(
+                                lambda: []
+                                if area.buffer.text
+                                else [("class:placeholder", PLACEHOLDER)]
+                            ),
+                            height=1,
+                            style="class:inputbox",
+                        ),
+                        top=1,
+                        left=3,
+                        transparent=True,
+                    )
+                ],
+            )
+
+            bar = VSplit(
+                [
+                    Window(width=1, char="▌", style="class:bar"),
+                    Window(width=1),
+                    box_with_hint,
+                ],
+                height=4,
+            )
 
             root = HSplit(
                 [
                     Window(height=1),
+                    VSplit([Window(width=margin), bar, Window(width=margin)]),
                     VSplit(
                         [
-                            Window(width=1, char="│", style="class:accent"),
-                            Window(width=1, char=" ", style="class:inputbox"),
-                            area,
-                            Window(width=1, char=" ", style="class:inputbox"),
-                        ],
-                        height=2,
-                    ),
-                    Window(height=1),
-                    VSplit(
-                        [
-                            Window(
-                                width=4,
-                                content=FormattedTextControl(
-                                    lambda: [("class:muted", "  ~")]
-                                ),
-                            ),
-                            Window(
-                                content=FormattedTextControl(footer),
-                                align=WindowAlign.RIGHT,
-                            ),
+                            Window(width=margin),
+                            Window(content=FormattedTextControl(footer), height=1),
+                            Window(width=margin),
                         ],
                         height=1,
                     ),
@@ -326,22 +522,27 @@ class SpotiTUI:
             def _quit(event: Any) -> None:
                 event.app.exit(result=None)
 
+            @keys.add("c-p")
+            def _commands(event: Any) -> None:
+                event.app.exit(result="help")
+
             @keys.add("c-l")
             def _clear(event: Any) -> None:
-                self.banner()
+                event.app.exit(result="clear")
 
             application = Application(
                 layout=Layout(root, focused_element=area),
                 key_bindings=keys,
                 style=Style(
                     [
-                        ("accent", "ansiyellow bold"),
-                        ("prompt", "ansicyan bold"),
-                        ("inputbox", "bg:#1c1c1c #d0d0d0"),
-                        ("key", "bold"),
-                        ("muted", "ansibrightblack"),
-                        ("placeholder", "ansibrightblack"),
-                        ("frame", "ansibrightblack"),
+                        ("bar", "#484848"),
+                        ("inputbox", "bg:#1e1e1e #e6e6e6"),
+                        ("placeholder", "#7e7e7e bg:#1e1e1e"),
+                        ("tilde", "#8a8a8a"),
+                        ("key", "bold #e6e6e6"),
+                        ("hint", "#666666"),
+                        ("completion-menu.completion", "bg:#1e1e1e #b0b0b0"),
+                        ("completion-menu.completion.current", "bg:#333333 #ffffff"),
                     ]
                 ),
                 mouse_support=False,
@@ -351,8 +552,14 @@ class SpotiTUI:
             if result is None:
                 return None
             return str(result)
+        except KeyboardInterrupt:
+            return ""
         except Exception:
             # A broken prompt_toolkit install never takes the shell down.
+            if os.environ.get("SPOTI_DEBUG"):
+                import traceback
+
+                traceback.print_exc()
             try:
                 return input("spoti-cl > ")
             except EOFError:
