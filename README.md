@@ -23,16 +23,16 @@ between commands, so the second command is as fast as the first.
 ```console
 $ spoti-cl
 
-                                spoti-cl
-                        /update to install v0.2.0
+                    /update to install v0.2.0
+        ↓ DOWNLOAD  ·  grab audio for a link   ⠋  01/08  ●○○○○○○○
 
   ▌
-  ▌  Paste a Spotify link... "get <link> -f flac"
+  ▌  Paste a Spotify link, press enter to download...
   ▌
   ▌
-  ~  downloads/spoti-cl             tab complete   ctrl+p commands
+  ~  downloads/spoti-cl   tab next  ·  s-tab back  ·  enter run  ·  ctrl+p help
 
-spoti-cl > https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r
+enter: https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r
 1 track(s) queued -> downloads/spoti-cl
 format=best quality=320
 ok downloads/spoti-cl/Radiohead - Creep.webm
@@ -105,9 +105,26 @@ Open a **new** terminal afterwards and type `spoti-cl`.
 ### Interactive UI
 
 The shell is a full terminal UI: a two-tone ANSI block wordmark, the `/update`
-line, a filled input card with a left accent rail, key hints underneath,
-animated spinners while metadata and audio sources resolve, and a live
-per-track table during downloads.
+line, an animated mode strip, a filled input card with a left accent rail, key
+hints underneath, animated spinners while metadata and audio sources resolve,
+and a live per-track table during downloads.
+
+Press `tab` to cycle modes; each one owns a job and runs when you press enter:
+
+| mode | what it does |
+|-|-|
+| `DOWNLOAD` | download a track, album, playlist or artist link |
+| `INSPECT` | print metadata and the first tracks of a link |
+| `SEARCH` | search tracks; type `pl <name>` to search playlists |
+| `PLAY` | stream a link through `ffplay` |
+| `FILES` | press enter to list the output folder, or type a folder to enter it |
+| `SERVE` | press enter to start the HTTP service for bots |
+| `DOCTOR` | press enter to check the environment |
+| `CONFIG` | press enter to view defaults, or type `key=value` to change one |
+
+`shift+tab` walks backwards. `up`/`down` recalls earlier input. Typing a
+command name such as `info <link>` still works in any mode, so scripts and old
+habits keep working.
 
 ```console
   ██████  ██▓███   ▒█████  ▄▄▄█████▓ ██▓       ▄████▄   ██▓
@@ -123,16 +140,19 @@ per-track table during downloads.
 
                     /update to install v0.2.0
 
-  ▌  Paste a Spotify link... "get <link> -f flac"
+        ↓ DOWNLOAD  ·  grab audio for a link   ⠋  01/08  ●○○○○○○○
+  ▌
+  ▌  Paste a Spotify link, press enter to download...
   ▌
   ▌
-  ~  downloads/spoti-cl                    tab complete   ctrl+p commands
+  ~  downloads/spoti-cl   tab next  ·  s-tab back  ·  enter run  ·  ctrl+p help
 ```
 
 In a colour terminal the left half of the wordmark is muted grey and the
-right half bright white. Paste a Spotify link and hit enter. `tab` completes
-commands and flags, `ctrl+p` prints the command list, `ctrl+l` repaints the
-landing view, `ctrl+d` leaves.
+right half bright white. Each mode has its own accent colour; the pulse beside
+the mode name animates while the prompt is idle and a `»` flashes on a switch.
+`ctrl+p` prints the mode list and the commands that still work, `ctrl+l`
+repaints the landing view, `ctrl+d` leaves.
 
 **Downloads land in `downloads/spoti-cl/`** by default, relative to wherever
 the shell was started. `cd` changes that folder.

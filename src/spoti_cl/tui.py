@@ -27,6 +27,7 @@ from rich.text import Text
 from .api import SpotiCL
 from .config import Config
 from .models import Collection, Track
+from .modes import MODES, MODE_KEYS, Mode
 
 # Figlet "ANSI Regular" wordmark. The shading is the block density of the art
 # itself, so the glyphs are drawn verbatim; colour carries the muted/bright
@@ -53,8 +54,6 @@ SPINNER_FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 
 COMMANDS = ("get", "info", "stream", "search", "serve", "doctor", "config", "version")
 BUILTINS = ("help", "exit", "quit", "clear", "cd", "pwd", "ls", "play", "verbose", "update")
-
-PLACEHOLDER = 'Paste a Spotify link... "get <link> -f flac"'
 
 
 def split_command(line: str) -> list[str]:
@@ -216,6 +215,50 @@ class SpotiTUI:
         self.cwd = output.resolve()
         self.verbose = False
         self.server: Any = None
+        self.mode_index = 0
+        self.history: list[str] = []
+        self._history_index = 0
+        self._mode_changed = 0.0
+        self._anim_stop: threading.Event | None = None
+
+    # ---------------------------------------------------------------- modes
+    @property
+    def mode(self) -> Mode:
+        """The mode the prompt is currently in."""
+        return MODES[self.mode_index]
+
+    def cycle_mode(self, step: int = 1) -> Mode:
+        """Move around the mode ring and mark the transition time."""
+        self.mode_index = (self.mode_index + step) % len(MODES)
+        self._mode_changed = time.monotonic()
+        return self.mode
+
+    def mode_header(self) -> list[tuple[str, str]]:
+        """Build the animated strip above the input card."""
+        elapsed = time.monotonic() - self._mode_changed
+        pulse = SPINNER_FRAMES[int(time.monotonic() * 12) % len(SPINNER_FRAMES)]
+        flash = elapsed < 0.38
+        arrow = "»" if flash else " "
+        mode = self.mode
+        number = f"{self.mode_index + 1:02d}/{len(MODES):02d}"
+        dots = "".join(
+            "●" if index == self.mode_index else "○" for index in range(len(MODES))
+        )
+        return [
+            ("class:modearrow", arrow),
+            ("", " "),
+            (f"bold {mode.accent}", mode.glyph),
+            ("", " "),
+            (f"bold {mode.accent}", mode.name),
+            ("class:modesep", "  ·  "),
+            ("class:modedesc", mode.description),
+            ("class:modesep", "   "),
+            ("class:modepulse", pulse),
+            ("class:modesep", "  "),
+            ("class:modecount", number),
+            ("class:modesep", "  "),
+            (mode.accent, dots),
+        ]
 
     # -------------------------------------------------------------- banner
     def banner(self) -> None:
@@ -265,7 +308,6 @@ class SpotiTUI:
 
         try:
             from prompt_toolkit.application import Application
-            from prompt_toolkit.completion import WordCompleter
             from prompt_toolkit.key_binding import KeyBindings
             from prompt_toolkit.layout.containers import (
                 Float,
@@ -283,10 +325,6 @@ class SpotiTUI:
                 height=1,
                 multiline=False,
                 wrap_lines=False,
-                completer=WordCompleter(
-                    list(COMMANDS) + list(BUILTINS) + ["-f mp3", "-f flac", "--isrc"],
-                    ignore_case=True,
-                ),
                 style="class:inputbox",
             )
             area.buffer.cursor_position = 0
@@ -295,20 +333,34 @@ class SpotiTUI:
 
             def footer() -> list[tuple[str, str]]:
                 tail = self._short_cwd()
-                right: list[tuple[str, str]] = [
-                    ("class:key", "tab"),
-                    ("class:hint", " complete   "),
-                    ("class:key", "ctrl+p"),
-                    ("class:hint", " commands"),
-                ]
-                right_width = sum(len(part) for _, part in right)
-                left_width = 3 + len(tail)
                 try:
                     from prompt_toolkit.application import get_app
 
                     columns = get_app().output.get_size().columns
                 except Exception:
                     columns = self.console.width
+                if columns >= 96:
+                    right = [
+                        ("class:key", "tab"),
+                        ("class:hint", " next  ·  "),
+                        ("class:key", "s-tab"),
+                        ("class:hint", " back  ·  "),
+                        ("class:key", "enter"),
+                        ("class:hint", " run  ·  "),
+                        ("class:key", "ctrl+p"),
+                        ("class:hint", " help"),
+                    ]
+                else:
+                    right = [
+                        ("class:key", "tab"),
+                        ("class:hint", " mode  ·  "),
+                        ("class:key", "enter"),
+                        ("class:hint", " run  ·  "),
+                        ("class:key", "ctrl+p"),
+                        ("class:hint", " help"),
+                    ]
+                right_width = sum(len(part) for _, part in right)
+                left_width = 3 + len(tail)
                 gap = max(2, columns - 2 * margin - left_width - right_width)
                 return [
                     ("class:tilde", "~"),
@@ -347,7 +399,7 @@ class SpotiTUI:
                             FormattedTextControl(
                                 lambda: []
                                 if area.buffer.text
-                                else [("class:placeholder", PLACEHOLDER)]
+                                else [("class:placeholder", self.mode.prompt)]
                             ),
                             height=1,
                             style="class:inputbox",
@@ -359,9 +411,14 @@ class SpotiTUI:
                 ],
             )
 
+            # The rail picks up the active mode's accent, so a Tab press
+            # changes the whole card's colour, not just a label.
+            rail = FormattedTextControl(
+                lambda: [(f"bold {self.mode.accent}", "▌\n▌\n▌\n▌")],
+            )
             bar = VSplit(
                 [
-                    Window(width=1, char="▌", style="class:bar"),
+                    Window(width=1, content=rail),
                     Window(width=1),
                     box_with_hint,
                 ],
@@ -370,7 +427,13 @@ class SpotiTUI:
 
             root = HSplit(
                 [
-                    Window(height=1),
+                    VSplit(
+                        [
+                            Window(width=margin),
+                            Window(content=FormattedTextControl(self.mode_header), height=1),
+                            Window(width=margin),
+                        ]
+                    ),
                     VSplit([Window(width=margin), bar, Window(width=margin)]),
                     VSplit(
                         [
@@ -405,6 +468,37 @@ class SpotiTUI:
             def _clear(event: Any) -> None:
                 event.app.exit(result="clear")
 
+            @keys.add("tab")
+            def _next_mode(event: Any) -> None:
+                self.cycle_mode(1)
+                event.app.invalidate()
+
+            @keys.add("s-tab")
+            def _previous_mode(event: Any) -> None:
+                self.cycle_mode(-1)
+                event.app.invalidate()
+
+            @keys.add("up")
+            def _older(event: Any) -> None:
+                if not self.history:
+                    return
+                self._history_index = max(0, self._history_index - 1)
+                area.buffer.text = self.history[self._history_index]
+                area.buffer.cursor_position = len(area.buffer.text)
+
+            @keys.add("down")
+            def _newer(event: Any) -> None:
+                if not self.history:
+                    return
+                self._history_index = min(len(self.history), self._history_index + 1)
+                text = (
+                    self.history[self._history_index]
+                    if self._history_index < len(self.history)
+                    else ""
+                )
+                area.buffer.text = text
+                area.buffer.cursor_position = len(text)
+
             application = Application(
                 layout=Layout(root, focused_element=area),
                 key_bindings=keys,
@@ -416,6 +510,11 @@ class SpotiTUI:
                         ("tilde", "#8a8a8a"),
                         ("key", "bold #e6e6e6"),
                         ("hint", "#666666"),
+                        ("modearrow", "bold #fab283"),
+                        ("modesep", "#4a4a4a"),
+                        ("modedesc", "#9a9a9a"),
+                        ("modepulse", "#fab283"),
+                        ("modecount", "#808080"),
                         ("completion-menu.completion", "bg:#1e1e1e #b0b0b0"),
                         ("completion-menu.completion.current", "bg:#333333 #ffffff"),
                     ]
@@ -423,7 +522,21 @@ class SpotiTUI:
                 mouse_support=False,
                 full_screen=False,
             )
-            result = application.run()
+            # invalidate() is thread-safe: this keeps the mode pulse alive
+            # without turning the prompt into a full-screen application.
+            stop = threading.Event()
+            self._anim_stop = stop
+
+            def pulse() -> None:
+                while not stop.wait(0.08):
+                    application.invalidate()
+
+            threading.Thread(target=pulse, daemon=True).start()
+            try:
+                result = application.run()
+            finally:
+                stop.set()
+                self._anim_stop = None
             if result is None:
                 return None
             return str(result)
@@ -449,11 +562,26 @@ class SpotiTUI:
                 self.console.print()
                 break
             line = line.lstrip("\ufeff").strip()
-            if not line:
-                continue
+            if line:
+                self.history.append(line)
+                self._history_index = len(self.history)
+                parts = split_command(line)
+                first = parts[0].lower() if parts else ""
+                known = (
+                    first in COMMANDS
+                    or first in BUILTINS
+                    or first in MODE_KEYS
+                    or first.startswith(("/", ":"))
+                    or looks_like_link(first)
+                )
+            else:
+                known = False
             try:
-                if self.dispatch(line):
-                    break
+                if known:
+                    if self.dispatch(line):
+                        break
+                else:
+                    self.run_mode(line)
             except KeyboardInterrupt:
                 self.console.print(Text("  interrupted", "yellow"))
             except Exception as exc:
@@ -473,6 +601,54 @@ class SpotiTUI:
             except Exception:
                 pass
         self.app.close()
+
+    # ------------------------------------------------------------ mode work
+    def run_mode(self, text: str) -> None:
+        """Run whatever the active mode is responsible for."""
+        key = self.mode.key
+        if key == "get":
+            if not text:
+                self._need_input(self.mode.empty)
+            else:
+                self.cmd_get([text])
+        elif key == "info":
+            if not text:
+                self._need_input(self.mode.empty)
+            else:
+                self.cmd_info(argparse.Namespace(link=text))
+        elif key == "search":
+            if not text:
+                self._need_input(self.mode.empty)
+                return
+            lowered = text.lower()
+            if lowered.startswith("pl "):
+                self.cmd_search(
+                    argparse.Namespace(query=text[3:].strip(), type="playlist", limit=10)
+                )
+            else:
+                self.cmd_search(argparse.Namespace(query=text, type="track", limit=10))
+        elif key == "play":
+            if not text:
+                self._need_input(self.mode.empty)
+            else:
+                self.cmd_play([text])
+        elif key == "files":
+            if text:
+                self.change_dir(split_command(text))
+            else:
+                self.list_dir()
+        elif key == "serve":
+            self.run_command(["serve"])
+        elif key == "doctor":
+            self.run_command(["doctor"])
+        elif key == "config":
+            if text:
+                self.run_command(["config", "--set", text])
+            else:
+                self.cmd_config(None)
+
+    def _need_input(self, message: str) -> None:
+        self.console.print(Text(f"  {message}", "yellow"))
 
     # ------------------------------------------------------------- dispatch
     def dispatch(self, line: str) -> bool:
@@ -550,6 +726,25 @@ class SpotiTUI:
                 )
 
     def help(self) -> None:
+        table = Table.grid(padding=(0, 3))
+        table.add_column(style="cyan", width=3)
+        table.add_column(style="bold", width=11)
+        table.add_column()
+        for index, mode in enumerate(MODES, 1):
+            table.add_row(
+                Text(f"{index:02d}", "bright_black"),
+                Text(mode.name, mode.accent),
+                Text(mode.description, "white"),
+            )
+        self.console.print(table)
+        self.console.print(
+            Text(
+                "  tab / shift+tab cycles modes · enter runs the current one · up/down recalls input",
+                "bright_black",
+            )
+        )
+        self.console.print()
+        self.console.print(Text("  commands still work too:", "bright_black"))
         table = Table.grid(padding=(0, 3))
         table.add_column(style="cyan", width=24)
         table.add_column()
