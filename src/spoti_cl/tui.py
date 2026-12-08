@@ -54,6 +54,7 @@ _LOGO_RIGHT = "#f2f2f2"
 
 SPINNER_FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 MENU_RESULT = "\x00menu"
+RESIZE_RESULT = "\x00resize"
 # The card stays at a readable width and centres itself in a wide terminal.
 CARD_MAX_WIDTH = 96
 LANDING_HEIGHT = 18
@@ -138,8 +139,9 @@ def terminal_size(console: Console | None = None) -> tuple[int, int]:
         from prompt_toolkit.output.defaults import create_output
 
         size = create_output().get_size()
-        if size.columns > 0 and size.lines > 0:
-            return size.columns, size.lines
+        lines = getattr(size, "rows", getattr(size, "lines", 0))
+        if size.columns > 0 and lines > 0:
+            return size.columns, lines
     except Exception:
         pass
     try:
@@ -642,9 +644,29 @@ class SpotiTUI:
             # without turning the prompt into a full-screen application.
             stop = threading.Event()
             self._anim_stop = stop
+            last_size: Any = None
 
             def pulse() -> None:
+                nonlocal last_size
                 while not stop.wait(0.08):
+                    out = getattr(application, "output", None)
+                    if out is None:
+                        continue
+                    current = out.get_size()
+                    if last_size is None:
+                        last_size = current
+                        continue
+                    current_rows = getattr(current, "rows", getattr(current, "lines", 0))
+                    last_rows = getattr(last_size, "rows", getattr(last_size, "lines", 0))
+                    if (current.columns, current_rows) != (
+                        last_size.columns,
+                        last_rows,
+                    ):
+                        # Let run() clear and rebuild the banner on the new
+                        # width instead of leaving a stale, off-centre logo.
+                        if getattr(application, "is_running", False):
+                            application.exit(result=RESIZE_RESULT)
+                        return
                     application.invalidate()
 
             threading.Thread(target=pulse, daemon=True).start()
@@ -698,6 +720,9 @@ class SpotiTUI:
             if line is None:
                 self.console.print()
                 break
+            if line == RESIZE_RESULT:
+                self.banner()
+                continue
             if line == MENU_RESULT:
                 action = self.command_palette()
                 if action and self.run_palette_action(action):
