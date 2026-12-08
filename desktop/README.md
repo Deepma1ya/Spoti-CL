@@ -14,7 +14,9 @@ cargo build --release
 cargo run --release
 ```
 
-The executable is `desktop/target/release/spoti-cl-desktop.exe` on Windows.
+The shipped Windows executable is `desktop/publish/spoti-cl-desktop.exe`. To
+rebuild it after changing the Rust source, run `build-publish.ps1`; it compiles
+a release binary and copies it into `publish/`.
 
 ## What it does
 
