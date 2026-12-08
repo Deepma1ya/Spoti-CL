@@ -12,6 +12,22 @@ spoti-cl get "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M" -o music
 spoti-cl stream "https://open.spotify.com/track/..." | ffmpeg -i pipe:0 -f s16le -ar 48000 pipe:1
 ```
 
+## Install / uninstall in one command
+
+| what | Windows (PowerShell) |
+|-|-|
+| **Install or update** | `powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Deepma1ya/Spoti-CL/main/install.ps1 \| iex"` |
+| **Uninstall** | `powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Deepma1ya/Spoti-CL/main/uninstall.ps1 \| iex"` |
+
+Open a **new** terminal after either command. No Python install, no repo clone
+and no admin rights needed — the installer handles Python, `ffmpeg` guidance,
+the virtual environment and your PATH. Downloads stay in `downloads/spoti-cl/`.
+
+Prefer buttons? Download `install.bat` or `uninstall.bat` from this repo and
+double-click it. On macOS/Linux: `pipx install spoti-cl` to install and
+`pipx uninstall spoti-cl` to remove; then install `ffmpeg` with your package
+manager.
+
 ---
 
 ## Interactive shell
@@ -97,8 +113,8 @@ powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.c
 That is the whole thing. It finds a working Python, clones the repository,
 builds a virtual environment, installs Spoti-CL, drops the `spoti-cl` and
 `spotidl` commands onto your PATH and verifies them. Run it again any time to
-update. `uninstall.bat` in the repository removes everything, including the
-PATH entry.
+update. The `uninstall.ps1` one-liner above, or `uninstall.bat` in the
+repository, removes everything including the PATH entry.
 
 Open a **new** terminal afterwards and type `spoti-cl`.
 
