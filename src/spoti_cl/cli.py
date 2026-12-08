@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .api import SpotiCL
 from .config import Config
+from .formats import FORMATS
 from .match.engine import MatchError
 from .models import Collection, Track
 from .urls import SpotifyLinkError, parse_link
@@ -413,7 +414,7 @@ def build_parser(interactive: bool = False) -> argparse.ArgumentParser:
     get.add_argument(
         "-f",
         "--format",
-        choices=["best", "mp3", "flac", "opus", "m4a", "aac", "wav"],
+        choices=list(FORMATS),
         help="output format (default: best - no re-encode)",
     )
     get.add_argument("-q", "--quality", type=int, help="bitrate for lossy formats")

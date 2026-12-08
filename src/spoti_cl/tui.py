@@ -26,6 +26,7 @@ from rich.text import Text
 
 from .api import SpotiCL
 from .config import Config
+from .formats import FORMATS, format_label
 from .models import Collection, Track
 from .modes import MODES, MODE_KEYS, Mode
 
@@ -51,6 +52,7 @@ _LOGO_LEFT = "#808080"
 _LOGO_RIGHT = "#f2f2f2"
 
 SPINNER_FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+MENU_RESULT = "\x00menu"
 
 COMMANDS = ("get", "info", "stream", "search", "serve", "doctor", "config", "version")
 BUILTINS = ("help", "exit", "quit", "clear", "cd", "pwd", "ls", "play", "verbose", "update")
@@ -220,6 +222,7 @@ class SpotiTUI:
         self._history_index = 0
         self._mode_changed = 0.0
         self._anim_stop: threading.Event | None = None
+        self._toast: tuple[str, float] | None = None
 
     # ---------------------------------------------------------------- modes
     @property
@@ -258,6 +261,7 @@ class SpotiTUI:
             ("class:modecount", number),
             ("class:modesep", "  "),
             (mode.accent, dots),
+            ("class:modecount", f"  fmt:{self.config.format}"),
         ]
 
     # -------------------------------------------------------------- banner
@@ -348,7 +352,7 @@ class SpotiTUI:
                         ("class:key", "enter"),
                         ("class:hint", " run  ·  "),
                         ("class:key", "ctrl+p"),
-                        ("class:hint", " help"),
+                        ("class:hint", " prefs"),
                     ]
                 else:
                     right = [
@@ -357,10 +361,16 @@ class SpotiTUI:
                         ("class:key", "enter"),
                         ("class:hint", " run  ·  "),
                         ("class:key", "ctrl+p"),
-                        ("class:hint", " help"),
+                        ("class:hint", " prefs"),
                     ]
                 right_width = sum(len(part) for _, part in right)
                 left_width = 3 + len(tail)
+                toast = self._toast
+                if toast and time.monotonic() - toast[1] < 2.6:
+                    right = [("class:modearrow", toast[0])]
+                    right_width = len(toast[0])
+                elif toast:
+                    self._toast = None
                 gap = max(2, columns - 2 * margin - left_width - right_width)
                 return [
                     ("class:tilde", "~"),
@@ -461,8 +471,8 @@ class SpotiTUI:
                 event.app.exit(result=None)
 
             @keys.add("c-p")
-            def _commands(event: Any) -> None:
-                event.app.exit(result="help")
+            def _preferences(event: Any) -> None:
+                event.app.exit(result=MENU_RESULT)
 
             @keys.add("c-l")
             def _clear(event: Any) -> None:
@@ -561,6 +571,9 @@ class SpotiTUI:
             if line is None:
                 self.console.print()
                 break
+            if line == MENU_RESULT:
+                self.preferences()
+                continue
             line = line.lstrip("\ufeff").strip()
             if line:
                 self.history.append(line)
@@ -725,6 +738,25 @@ class SpotiTUI:
                     )
                 )
 
+    def preferences(self) -> None:
+        """Open the Ctrl+P menu and persist the chosen download format."""
+        try:
+            from prompt_toolkit.shortcuts import radiolist_dialog
+        except ImportError:
+            self.console.print(Text("  the preferences menu needs prompt_toolkit", "yellow"))
+            return
+        chosen = radiolist_dialog(
+            title="Preferences",
+            text="Preferred download format - used by every future download",
+            values=[(fmt, format_label(fmt)) for fmt in FORMATS],
+            default=self.config.format,
+        ).run()
+        if not chosen or chosen == self.config.format:
+            return
+        self.config.format = str(chosen)
+        self.config.save()
+        self._toast = (f"format -> {chosen} · saved", time.monotonic())
+
     def help(self) -> None:
         table = Table.grid(padding=(0, 3))
         table.add_column(style="cyan", width=3)
@@ -739,7 +771,7 @@ class SpotiTUI:
         self.console.print(table)
         self.console.print(
             Text(
-                "  tab / shift+tab cycles modes · enter runs the current one · up/down recalls input",
+                "  tab / shift+tab cycles modes · enter runs · ctrl+p preferences · up/down recalls input",
                 "bright_black",
             )
         )

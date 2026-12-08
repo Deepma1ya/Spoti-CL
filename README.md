@@ -24,13 +24,13 @@ between commands, so the second command is as fast as the first.
 $ spoti-cl
 
                     /update to install v0.2.0
-        ↓ DOWNLOAD  ·  grab audio for a link   ⠋  01/08  ●○○○○○○○
+        ↓ DOWNLOAD  ·  grab audio for a link   ⠋  01/08  ●○○○○○○○  fmt:best
 
   ▌
   ▌  Paste a Spotify link, press enter to download...
   ▌
   ▌
-  ~  downloads/spoti-cl   tab next  ·  s-tab back  ·  enter run  ·  ctrl+p help
+  ~  downloads/spoti-cl   tab next  ·  s-tab back  ·  enter run  ·  ctrl+p prefs
 
 enter: https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r
 1 track(s) queued -> downloads/spoti-cl
@@ -126,6 +126,13 @@ Press `tab` to cycle modes; each one owns a job and runs when you press enter:
 command name such as `info <link>` still works in any mode, so scripts and old
 habits keep working.
 
+**Preferred format:** press `ctrl+p` to open the preferences menu and pick
+`best`, `mp3`, `flac`, `opus`, `m4a`, `aac` or `wav`. The choice is saved and
+shown as `fmt:<name>` in the mode strip; every later download uses it. `best`
+keeps the source container untouched; the others transcode with ffmpeg. The
+same setting is available outside the shell with `config --set format=mp3` or
+`SPOTICL_FORMAT=flac`.
+
 ```console
   ██████  ██▓███   ▒█████  ▄▄▄█████▓ ██▓       ▄████▄   ██▓
 ▒██    ▒ ▓██░  ██▒▒██▒  ██▒▓  ██▒ ▓▒▓██▒      ▒██▀ ▀█  ▓██▒
@@ -140,19 +147,19 @@ habits keep working.
 
                     /update to install v0.2.0
 
-        ↓ DOWNLOAD  ·  grab audio for a link   ⠋  01/08  ●○○○○○○○
+        ↓ DOWNLOAD  ·  grab audio for a link   ⠋  01/08  ●○○○○○○○  fmt:best
   ▌
   ▌  Paste a Spotify link, press enter to download...
   ▌
   ▌
-  ~  downloads/spoti-cl   tab next  ·  s-tab back  ·  enter run  ·  ctrl+p help
+  ~  downloads/spoti-cl   tab next  ·  s-tab back  ·  enter run  ·  ctrl+p prefs
 ```
 
 In a colour terminal the left half of the wordmark is muted grey and the
 right half bright white. Each mode has its own accent colour; the pulse beside
 the mode name animates while the prompt is idle and a `»` flashes on a switch.
-`ctrl+p` prints the mode list and the commands that still work, `ctrl+l`
-repaints the landing view, `ctrl+d` leaves.
+`ctrl+p` opens the format preferences menu, `ctrl+l` repaints the landing view,
+`ctrl+d` leaves. `help` prints the full mode and command list.
 
 **Downloads land in `downloads/spoti-cl/`** by default, relative to wherever
 the shell was started. `cd` changes that folder.

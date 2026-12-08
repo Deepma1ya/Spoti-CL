@@ -8,6 +8,8 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
 
+from .formats import FORMATS
+
 CONFIG_ENV = "SPOTICL_CONFIG"
 
 DEFAULTS: dict[str, Any] = {
@@ -61,6 +63,14 @@ class Config:
     min_score: float = DEFAULTS["min_score"]
     prefer_original: bool = DEFAULTS["prefer_original"]
     user_agent: str = DEFAULTS["user_agent"]
+
+    def __post_init__(self) -> None:
+        # A hand-edited config or a stale environment value must not push an
+        # unknown container into yt-dlp's postprocessor chain.
+        if self.format.lower() not in FORMATS:
+            self.format = DEFAULTS["format"]
+        else:
+            self.format = self.format.lower()
 
     @classmethod
     def load(cls, path: Path | None = None) -> Config:
