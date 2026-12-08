@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import io
+from types import SimpleNamespace
 from typing import Any
 
 from rich.console import Console
+from rich.text import Text
 
 from spoti_cl.config import Config
 from spoti_cl.tui import (
@@ -21,7 +23,24 @@ from spoti_cl.tui import (
     looks_like_link,
     split_command,
     SpotiTUI,
+    terminal_size,
 )
+
+
+def test_terminal_size_uses_prompt_toolkit_output(monkeypatch: Any) -> None:
+    import prompt_toolkit.output.defaults as defaults
+
+    class FakeOutput:
+        def get_size(self) -> Any:
+            return SimpleNamespace(columns=231, lines=50)
+
+    monkeypatch.setattr(defaults, "create_output", lambda: FakeOutput())
+    assert terminal_size() == (231, 50)
+
+
+def test_centered_text_pads_on_the_live_width() -> None:
+    line = SpotiTUI._centered(Text("abc"), 11)
+    assert line.plain == "    abc"
 
 
 def test_too_small_window_shows_a_single_message(monkeypatch: Any) -> None:

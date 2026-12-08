@@ -133,7 +133,15 @@ def looks_like_link(token: str) -> bool:
 
 
 def terminal_size(console: Console | None = None) -> tuple[int, int]:
-    """Ask the OS for the live console size, falling back to rich's view."""
+    """Use the same live output size prompt_toolkit will use for the prompt."""
+    try:
+        from prompt_toolkit.output.defaults import create_output
+
+        size = create_output().get_size()
+        if size.columns > 0 and size.lines > 0:
+            return size.columns, size.lines
+    except Exception:
+        pass
     try:
         size = os.get_terminal_size()
         if size.columns > 0 and size.lines > 0:
@@ -376,7 +384,8 @@ class SpotiTUI:
                 line.append_text(row)
                 self.console.print(line, no_wrap=True, overflow="ignore")
         else:
-            self.console.print(Text("spoti-cl", style="bold white"), justify="center")
+            self.console.print(self._centered(Text("spoti-cl", style="bold white"), columns),
+                               no_wrap=True, overflow="ignore")
 
         self.console.print()
         hint = Text.assemble(
@@ -384,7 +393,14 @@ class SpotiTUI:
             (" to install ", "#6f6f6f"),
             (f"v{self._version()}", "bold white"),
         )
-        self.console.print(hint, justify="center")
+        self.console.print(self._centered(hint, columns), no_wrap=True, overflow="ignore")
+
+    @staticmethod
+    def _centered(text: Text, columns: int) -> Text:
+        """Pad a rich Text so it centres on the live console width."""
+        line = Text(" " * max(0, (columns - len(text.plain)) // 2))
+        line.append_text(text)
+        return line
 
     @staticmethod
     def _version() -> str:
@@ -670,7 +686,9 @@ class SpotiTUI:
             columns, rows = terminal_size(self.console)
             if columns < MIN_COLUMNS or rows < MIN_ROWS:
                 self.console.print(
-                    Text("Window too small....", "bold red"), justify="center"
+                    self._centered(Text("Window too small....", "bold red"), columns),
+                    no_wrap=True,
+                    overflow="ignore",
                 )
                 self.close()
                 return 0
