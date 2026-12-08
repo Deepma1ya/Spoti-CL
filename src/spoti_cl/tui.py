@@ -29,7 +29,7 @@ from .api import SpotiCL
 from .config import Config
 from .formats import FORMATS, format_label
 from .models import Collection, Track
-from .modes import MODES, MODE_KEYS, Mode
+from .modes import ACCENT, MODES, MODE_KEYS, Mode
 
 # Figlet "ANSI Regular" wordmark. The shading is the block density of the art
 # itself, so the glyphs are drawn verbatim; colour carries the muted/bright
@@ -236,7 +236,7 @@ class Busy:
         frame = 0
         while not self._stop.is_set():
             glyph = SPINNER_FRAMES[frame % len(SPINNER_FRAMES)]
-            self._live.update(Text(f"  {glyph}  {self.message}", style="cyan"))
+            self._live.update(Text(f"  {glyph}  {self.message}", style=ACCENT))
             frame += 1
             time.sleep(0.07)
 
@@ -349,31 +349,19 @@ class SpotiTUI:
         return self.mode
 
     def mode_header(self) -> list[tuple[str, str]]:
-        """Build the animated strip above the input card."""
-        elapsed = time.monotonic() - self._mode_changed
-        pulse = SPINNER_FRAMES[int(time.monotonic() * 12) % len(SPINNER_FRAMES)]
-        flash = elapsed < 0.38
-        arrow = "»" if flash else " "
+        """Build the minimal strip above the input card."""
         mode = self.mode
         number = f"{self.mode_index + 1:02d}/{len(MODES):02d}"
-        dots = "".join(
-            "●" if index == self.mode_index else "○" for index in range(len(MODES))
-        )
         return [
-            ("class:modearrow", arrow),
-            ("", " "),
-            (f"bold {mode.accent}", mode.glyph),
-            ("", " "),
-            (f"bold {mode.accent}", mode.name),
-            ("class:modesep", "  ·  "),
+            (f"bold {ACCENT}", "●"),
+            ("", "  "),
+            ("bold", mode.name),
+            ("class:modesep", "   "),
             ("class:modedesc", mode.description),
             ("class:modesep", "   "),
-            ("class:modepulse", pulse),
-            ("class:modesep", "  "),
             ("class:modecount", number),
-            ("class:modesep", "  "),
-            (mode.accent, dots),
-            ("class:modecount", f"  fmt:{self.config.format}"),
+            ("class:modesep", "   "),
+            ("class:modecount", f"fmt:{self.config.format}"),
         ]
 
     # -------------------------------------------------------------- banner
@@ -402,7 +390,7 @@ class SpotiTUI:
 
         self.console.print()
         hint = Text.assemble(
-            ("/update", "bold #fab283"),
+            ("/update", f"bold {ACCENT}"),
             (" to install ", "#6f6f6f"),
             (f"v{self._version()}", "bold white"),
         )
@@ -475,13 +463,11 @@ class SpotiTUI:
                 tail = self._short_cwd()
                 right = [
                     ("class:key", "tab"),
-                    ("class:hint", " next  ·  "),
-                    ("class:key", "s-tab"),
-                    ("class:hint", " back  ·  "),
+                    ("class:hint", " modes   "),
                     ("class:key", "enter"),
-                    ("class:hint", " run  ·  "),
-                    ("class:key", "ctrl+p"),
-                    ("class:hint", " cmds"),
+                    ("class:hint", " run   "),
+                    ("class:key", "^p"),
+                    ("class:hint", " commands"),
                 ]
                 right_width = sum(len(part) for _, part in right)
                 left_width = 3 + len(tail)
@@ -544,7 +530,7 @@ class SpotiTUI:
             # The rail picks up the active mode's accent, so a Tab press
             # changes the whole card's colour, not just a label.
             rail = FormattedTextControl(
-                lambda: [(f"bold {self.mode.accent}", "▌\n▌\n▌\n▌")],
+                lambda: [(f"bold {ACCENT}", "│\n│\n│\n│")],
             )
             bar = VSplit(
                 [
@@ -633,19 +619,19 @@ class SpotiTUI:
                 key_bindings=keys,
                 style=Style(
                     [
-                        ("bar", "#484848"),
-                        ("inputbox", "bg:#1e1e1e #e6e6e6"),
-                        ("placeholder", "#7e7e7e bg:#1e1e1e"),
-                        ("tilde", "#8a8a8a"),
-                        ("key", "bold #e6e6e6"),
-                        ("hint", "#666666"),
-                        ("modearrow", "bold #fab283"),
-                        ("modesep", "#4a4a4a"),
-                        ("modedesc", "#9a9a9a"),
-                        ("modepulse", "#fab283"),
-                        ("modecount", "#808080"),
-                        ("completion-menu.completion", "bg:#1e1e1e #b0b0b0"),
-                        ("completion-menu.completion.current", "bg:#333333 #ffffff"),
+                        ("bar", ACCENT),
+                        ("inputbox", "bg:#1b1b30 #f8fafc"),
+                        ("placeholder", "#64748b bg:#1b1b30"),
+                        ("tilde", "#64748b"),
+                        ("key", "bold #f8fafc"),
+                        ("hint", "#64748b"),
+                        ("modearrow", f"bold {ACCENT}"),
+                        ("modesep", "#27273b"),
+                        ("modedesc", "#94a3b8"),
+                        ("modepulse", ACCENT),
+                        ("modecount", "#64748b"),
+                        ("completion-menu.completion", "bg:#1b1b30 #94a3b8"),
+                        ("completion-menu.completion.current", f"bg:{ACCENT} #0f0f23"),
                     ]
                 ),
                 mouse_support=False,
@@ -1015,15 +1001,15 @@ class SpotiTUI:
             key_bindings=keys,
             style=Style(
                 [
-                    ("palette", "bg:#1e1e1e #e6e6e6"),
-                    ("frame.border", "#3c3c3c"),
-                    ("section", "bold #bb9af7"),
-                    ("item", "#c8c8c8"),
-                    ("selected", "bg:#fab283 #1a1a1a"),
-                    ("selectedkey", "bg:#fab283 #1a1a1a"),
-                    ("key", "#7a7a7a"),
-                    ("dim", "#6f6f6f"),
-                    ("search", "bg:#1e1e1e #e6e6e6"),
+                    ("palette", "bg:#1b1b30 #f8fafc"),
+                    ("frame.border", "#27273b"),
+                    ("section", "bold #94a3b8"),
+                    ("item", "#e2e8f0"),
+                    ("selected", f"bg:{ACCENT} #0f0f23"),
+                    ("selectedkey", f"bg:{ACCENT} #0f0f23"),
+                    ("key", "#64748b"),
+                    ("dim", "#64748b"),
+                    ("search", "bg:#1b1b30 #f8fafc"),
                 ]
             ),
             full_screen=True,

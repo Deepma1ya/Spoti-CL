@@ -79,13 +79,12 @@ later commands are faster.
 
 ```console
                     /update to install v0.2.0
-        ↓ DOWNLOAD  ·  grab audio for a link   ⠋  01/08  ●○○○○○○○  fmt:best
-
-  ▌
-  ▌  Paste a Spotify link, press enter to download...
-  ▌
-  ▌
-  ~  downloads/spoti-cl   tab next  ·  s-tab back  ·  enter run  ·  ctrl+p cmds
+  ●  DOWNLOAD   grab audio for a link   01/08   fmt:best
+  │
+  │    Paste a Spotify link, press enter to download...
+  │
+  │
+  ~  downloads/spoti-cl     tab modes   enter run   ^p commands
 ```
 
 ### Modes
@@ -114,12 +113,13 @@ eight modes, every download format, cookie sources and system actions.
 `ctrl+l` repaints the landing view, `ctrl+d` leaves, and `help` prints the full
 mode and command list.
 
-The wordmark is the ANSI block art in two tones — muted grey on the left,
-bright white on the right. Each mode has its own accent colour; the rail
-recolours with the mode, the pulse animates while idle, and a `»` flashes on a
-mode switch. The whole landing stack centres on the live console width, so it
-stays centred when the window is resized. Below 80 columns or 22 rows the
-shell prints `Window too small....` instead of a cramped layout.
+The design is deliberately minimal: a monochrome dark palette, one green
+accent, generous space, and no decorative colour per mode. The wordmark is the
+ANSI block art in muted grey and white; the active mode is marked by a single
+green dot and a thin rail. The whole landing stack centres on the live console
+width, so it stays centred when the window is resized. Below 80 columns or 22
+rows the shell prints `Window too small....` instead of a cramped layout. The
+design system lives in `design-system/spoti-cl/MASTER.md`.
 
 ### Keyboard shortcuts
 
@@ -321,6 +321,7 @@ src/spoti_cl/
     tags.py         metadata and cover art (mutagen)
     stream.py       direct media URL and byte streaming
 examples/discord_bot.py
+design-system/spoti-cl/MASTER.md
 tests/
 ```
 
