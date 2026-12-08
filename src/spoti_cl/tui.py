@@ -54,8 +54,10 @@ _LOGO_RIGHT = "#f2f2f2"
 SPINNER_FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 MENU_RESULT = "\x00menu"
 # The card stays at a readable width and centres itself in a wide terminal.
-CARD_MAX_WIDTH = 76
+CARD_MAX_WIDTH = 96
 LANDING_HEIGHT = 18
+MIN_COLUMNS = 80
+MIN_ROWS = 22
 
 COMMANDS = ("get", "info", "stream", "search", "serve", "doctor", "config", "version")
 BUILTINS = ("help", "exit", "quit", "clear", "cd", "pwd", "ls", "play", "verbose", "update")
@@ -80,6 +82,19 @@ def looks_like_link(token: str) -> bool:
     return lowered.startswith(("http://", "https://", "spotify:")) and (
         "spotify.com" in lowered or lowered.startswith("spotify:")
     )
+
+
+def terminal_size(console: Console | None = None) -> tuple[int, int]:
+    """Ask the OS for the live console size, falling back to rich's view."""
+    try:
+        size = os.get_terminal_size()
+        if size.columns > 0 and size.lines > 0:
+            return size.columns, size.lines
+    except OSError:
+        pass
+    if console is not None:
+        return console.width, console.height
+    return 80, 24
 
 
 def card_margin(columns: int, max_width: int = CARD_MAX_WIDTH) -> int:
@@ -288,11 +303,15 @@ class SpotiTUI:
 
         # Centre the whole stack vertically in a tall/full-screen terminal,
         # then keep the wordmark centred horizontally.
-        top = landing_padding(self.console.size.height) if self.console.is_terminal else 2
+        columns, rows = terminal_size(self.console) if self.console.is_terminal else (
+            self.console.width,
+            self.console.height,
+        )
+        top = landing_padding(rows) if self.console.is_terminal else 2
         for _ in range(top):
             self.console.print()
-        if self.console.width >= _ART_WIDTH + 2:
-            gutter = " " * ((self.console.width - _ART_WIDTH) // 2)
+        if columns >= _ART_WIDTH + 2:
+            gutter = " " * ((columns - _ART_WIDTH) // 2)
             for row in logo_text():
                 line = Text(gutter)
                 line.append_text(row)
@@ -340,6 +359,7 @@ class SpotiTUI:
                 Window,
             )
             from prompt_toolkit.layout.controls import FormattedTextControl
+            from prompt_toolkit.layout.dimension import Dimension
             from prompt_toolkit.layout.layout import Layout
             from prompt_toolkit.styles import Style
             from prompt_toolkit.widgets import TextArea
@@ -352,36 +372,29 @@ class SpotiTUI:
             )
             area.buffer.cursor_position = 0
 
-            margin = card_margin(self.console.width)
+            def centered(content: Any, height: int | None = None) -> Any:
+                """Two equal flexible gutters keep content on the real centre line."""
+                return VSplit(
+                    [
+                        Window(width=Dimension(weight=1)),
+                        content,
+                        Window(width=Dimension(weight=1)),
+                    ],
+                    height=height,
+                )
 
             def footer() -> list[tuple[str, str]]:
                 tail = self._short_cwd()
-                try:
-                    from prompt_toolkit.application import get_app
-
-                    columns = get_app().output.get_size().columns
-                except Exception:
-                    columns = self.console.width
-                if columns >= 96:
-                    right = [
-                        ("class:key", "tab"),
-                        ("class:hint", " next  ·  "),
-                        ("class:key", "s-tab"),
-                        ("class:hint", " back  ·  "),
-                        ("class:key", "enter"),
-                        ("class:hint", " run  ·  "),
-                        ("class:key", "ctrl+p"),
-                        ("class:hint", " prefs"),
-                    ]
-                else:
-                    right = [
-                        ("class:key", "tab"),
-                        ("class:hint", " mode  ·  "),
-                        ("class:key", "enter"),
-                        ("class:hint", " run  ·  "),
-                        ("class:key", "ctrl+p"),
-                        ("class:hint", " prefs"),
-                    ]
+                right = [
+                    ("class:key", "tab"),
+                    ("class:hint", " next  ·  "),
+                    ("class:key", "s-tab"),
+                    ("class:hint", " back  ·  "),
+                    ("class:key", "enter"),
+                    ("class:hint", " run  ·  "),
+                    ("class:key", "ctrl+p"),
+                    ("class:hint", " prefs"),
+                ]
                 right_width = sum(len(part) for _, part in right)
                 left_width = 3 + len(tail)
                 toast = self._toast
@@ -390,7 +403,7 @@ class SpotiTUI:
                     right_width = len(toast[0])
                 elif toast:
                     self._toast = None
-                gap = max(2, columns - 2 * margin - left_width - right_width)
+                gap = max(2, CARD_MAX_WIDTH - left_width - right_width)
                 return [
                     ("class:tilde", "~"),
                     ("class:hint", "  " + tail),
@@ -451,27 +464,26 @@ class SpotiTUI:
                     Window(width=1),
                     box_with_hint,
                 ],
+                width=CARD_MAX_WIDTH,
                 height=4,
+            )
+
+            mode_row = Window(
+                width=CARD_MAX_WIDTH,
+                content=FormattedTextControl(self.mode_header),
+                height=1,
+            )
+            footer_row = Window(
+                width=CARD_MAX_WIDTH,
+                content=FormattedTextControl(footer),
+                height=1,
             )
 
             root = HSplit(
                 [
-                    VSplit(
-                        [
-                            Window(width=margin),
-                            Window(content=FormattedTextControl(self.mode_header), height=1),
-                            Window(width=margin),
-                        ]
-                    ),
-                    VSplit([Window(width=margin), bar, Window(width=margin)]),
-                    VSplit(
-                        [
-                            Window(width=margin),
-                            Window(content=FormattedTextControl(footer), height=1),
-                            Window(width=margin),
-                        ],
-                        height=1,
-                    ),
+                    centered(mode_row, height=1),
+                    centered(bar, height=4),
+                    centered(footer_row, height=1),
                 ]
             )
 
@@ -595,6 +607,14 @@ class SpotiTUI:
 
     # ----------------------------------------------------------------- run
     def run(self) -> int:
+        if self.console.is_terminal:
+            columns, rows = terminal_size(self.console)
+            if columns < MIN_COLUMNS or rows < MIN_ROWS:
+                self.console.print(
+                    Text("Window too small....", "bold red"), justify="center"
+                )
+                self.close()
+                return 0
         self.banner()
         while True:
             line = self._read()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+from typing import Any
 
 from rich.console import Console
 
@@ -21,6 +22,17 @@ from spoti_cl.tui import (
     split_command,
     SpotiTUI,
 )
+
+
+def test_too_small_window_shows_a_single_message(monkeypatch: Any) -> None:
+    buffer = io.StringIO()
+    ui = SpotiTUI(config=Config())
+    ui.console = Console(file=buffer, width=60, height=20, force_terminal=True)
+    monkeypatch.setattr("spoti_cl.tui.terminal_size", lambda console=None: (60, 20))
+
+    assert ui.run() == 0
+    assert "Window too small" in buffer.getvalue()
+    assert "DOWNLOAD" not in buffer.getvalue()
 
 
 def test_erase_prompt_clears_the_whole_card() -> None:
