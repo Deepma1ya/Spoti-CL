@@ -34,6 +34,7 @@ class DownloadOptions:
     embed_metadata: bool = True
     overwrite: bool = False
     cookie_file: str = ""
+    cookie_browser: str = "auto"
     proxy: str = ""
     timeout: int = 25
     extra_opts: dict = field(default_factory=dict)
@@ -81,6 +82,8 @@ def download_match(
     """Download one matched track and write tags into it."""
     import yt_dlp
 
+    from ..cookies import browser_candidates, is_bot_check
+
     track = match.track
     options.output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -105,18 +108,39 @@ def download_match(
         ytdlp_options["proxy"] = options.proxy
     ytdlp_options.update(options.extra_opts)
 
+    # One click, no extra command: a bot check triggers a retry signed in with
+    # cookies from a browser already on this machine.
+    attempts: list[dict] = [{}]
+    if not options.cookie_file:
+        for browser in browser_candidates(options.cookie_browser):
+            attempts.append({"cookiesfrombrowser": (browser, None, None, None)})
+
     temp_dir = Path(tempfile.mkdtemp(prefix="spoti-cl-"))
     try:
-        ytdlp_options["outtmpl"] = str(temp_dir / "%(id)s.%(ext)s")
-        try:
-            with yt_dlp.YoutubeDL(ytdlp_options) as ydl:
-                info = ydl.extract_info(match.url, download=True)
-        except Exception as exc:  # yt-dlp raises a zoo of its own errors
-            return DownloadOutcome(track=track, error=str(exc))
-
-        produced = _find_output(temp_dir, info)
-        if produced is None:
-            return DownloadOutcome(track=track, error="yt-dlp produced no file")
+        produced: Path | None = None
+        last_error = ""
+        for index, extra in enumerate(attempts):
+            attempt_dir = temp_dir / str(index)
+            attempt_dir.mkdir(parents=True, exist_ok=True)
+            attempt_options = dict(ytdlp_options)
+            if extra.get("cookiesfrombrowser"):
+                attempt_options.pop("cookiefile", None)
+            attempt_options.update(extra)
+            attempt_options["outtmpl"] = str(attempt_dir / "%(id)s.%(ext)s")
+            try:
+                with yt_dlp.YoutubeDL(attempt_options) as ydl:
+                    info = ydl.extract_info(match.url, download=True)
+            except Exception as exc:  # yt-dlp raises a zoo of its own errors
+                last_error = str(exc)
+                if index == 0 and is_bot_check(last_error):
+                    continue
+                return DownloadOutcome(track=track, error=last_error)
+            produced = _find_output(attempt_dir, info)
+            if produced is None:
+                return DownloadOutcome(track=track, error="yt-dlp produced no file")
+            break
+        else:
+            return DownloadOutcome(track=track, error=last_error or "download failed")
 
         extension = produced.suffix.lstrip(".").lower()
         final_path = options.output_dir / target_name(track, extension)
@@ -206,6 +230,7 @@ def options_from_config(config: Config, output_dir: Path, **overrides) -> Downlo
         embed_cover=config.embed_cover,
         embed_metadata=config.embed_metadata,
         cookie_file=config.cookie_file,
+        cookie_browser=config.cookie_browser,
         proxy=config.proxy,
         timeout=config.match_timeout,
     )

@@ -95,6 +95,17 @@ PALETTE_SECTIONS: tuple[tuple[str, tuple[PaletteItem, ...]], ...] = (
         ),
     ),
     (
+        "Cookie source",
+        (
+            PaletteItem("Auto-detect browser", "", "cookie:auto"),
+            PaletteItem("Microsoft Edge", "", "cookie:edge"),
+            PaletteItem("Google Chrome", "", "cookie:chrome"),
+            PaletteItem("Brave", "", "cookie:brave"),
+            PaletteItem("Firefox", "", "cookie:firefox"),
+            PaletteItem("Disable browser cookies", "", "cookie:none"),
+        ),
+    ),
+    (
         "System",
         (
             PaletteItem("Browse download folder", "", "cmd:ls"),
@@ -1032,6 +1043,11 @@ class SpotiTUI:
             self.config.format = fmt
             self.config.save()
             self._toast = (f"format -> {fmt} · saved", time.monotonic())
+        elif action.startswith("cookie:"):
+            source = action.split(":", 1)[1]
+            self.config.cookie_browser = source
+            self.config.save()
+            self._toast = (f"cookies -> {source}", time.monotonic())
         elif action == "palette:prefs":
             self.preferences()
         elif action.startswith("cmd:"):
@@ -1187,6 +1203,8 @@ class SpotiTUI:
             quality=self.config.quality,
             embed_cover=self.config.embed_cover,
             embed_metadata=self.config.embed_metadata,
+            cookie_file=self.config.cookie_file,
+            cookie_browser=self.config.cookie_browser,
         )
         board = DownloadBoard(self.console, [t for t, _ in matches])
         with board:

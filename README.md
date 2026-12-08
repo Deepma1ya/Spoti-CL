@@ -164,8 +164,16 @@ In a wide or full-screen terminal the wordmark, mode strip, card and footer all
 stay centred on the real console width, and the whole landing stack is centred
 vertically. The card grows up to 96 columns. Below 80 columns or 22 rows the
 shell prints `Window too small....` instead of rendering a cramped UI.
-`ctrl+p` opens the format preferences menu, `ctrl+l` repaints the landing view,
+`ctrl+p` opens the command palette, `ctrl+l` repaints the landing view,
 `ctrl+d` leaves. `help` prints the full mode and command list.
+
+**YouTube sign-in checks are handled automatically.** If a download fails with
+"Sign in to confirm you're not a bot", Spoti-CL retries that track with cookies
+from a browser already signed in on this machine — Edge, Chrome, Brave,
+Chromium, Firefox, Opera or Vivaldi, auto-detected in that order. The palette's
+`Cookie source` section pins a specific browser or disables the retry; the same
+setting is `config --set cookie_browser=edge` or `SPOTICL_COOKIE_BROWSER=firefox`.
+An exported Netscape cookie file still wins via `cookie_file`.
 
 **Downloads land in `downloads/spoti-cl/`** by default, relative to wherever
 the shell was started. `cd` changes that folder.

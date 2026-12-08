@@ -13,6 +13,7 @@ def test_palette_has_grouped_and_filterable_entries() -> None:
         "Suggested",
         "Modes",
         "Download format",
+        "Cookie source",
         "System",
     ]
     assert len(palette_items()) >= 20
@@ -30,6 +31,15 @@ def test_palette_switches_modes_and_sets_the_format(monkeypatch: Any) -> None:
     assert ui.run_palette_action("format:mp3") is False
     assert ui.config.format == "mp3"
     assert ui._toast is not None and "mp3" in ui._toast[0]
+
+
+def test_palette_selects_a_cookie_source(monkeypatch: Any) -> None:
+    ui = SpotiTUI(config=Config())
+    monkeypatch.setattr(Config, "save", lambda self: None)
+
+    assert ui.run_palette_action("cookie:edge") is False
+    assert ui.config.cookie_browser == "edge"
+    assert ui._toast is not None and "edge" in ui._toast[0]
 
 
 def test_palette_exit_action_stops_the_shell(monkeypatch: Any) -> None:

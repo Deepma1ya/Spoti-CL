@@ -25,6 +25,7 @@ DEFAULTS: dict[str, Any] = {
     "match_timeout": 25,
     "search_results": 8,
     "cookie_file": "",
+    "cookie_browser": "auto",
     "proxy": "",
     "min_score": 0.62,
     "prefer_original": True,
@@ -59,6 +60,7 @@ class Config:
     match_timeout: int = DEFAULTS["match_timeout"]
     search_results: int = DEFAULTS["search_results"]
     cookie_file: str = DEFAULTS["cookie_file"]
+    cookie_browser: str = DEFAULTS["cookie_browser"]
     proxy: str = DEFAULTS["proxy"]
     min_score: float = DEFAULTS["min_score"]
     prefer_original: bool = DEFAULTS["prefer_original"]
@@ -93,6 +95,7 @@ class Config:
             "SPOTICL_OUTPUT": ("output", str),
             "SPOTICL_PROXY": ("proxy", str),
             "SPOTICL_COOKIES": ("cookie_file", str),
+            "SPOTICL_COOKIE_BROWSER": ("cookie_browser", str),
             "SPOTICL_MIN_SCORE": ("min_score", float),
         }
         for env_name, (field, caster) in env_map.items():
