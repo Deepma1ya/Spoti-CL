@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import io
+
+from rich.console import Console
+
+from spoti_cl.config import Config
 from spoti_cl.tui import (
     CARD_MAX_WIDTH,
     SPINNER_FRAMES,
@@ -14,7 +19,16 @@ from spoti_cl.tui import (
     logo_text,
     looks_like_link,
     split_command,
+    SpotiTUI,
 )
+
+
+def test_erase_prompt_clears_the_whole_card() -> None:
+    buffer = io.StringIO()
+    ui = SpotiTUI(config=Config())
+    ui.console = Console(file=buffer, width=100, force_terminal=True)
+    ui._erase_prompt()
+    assert "\x1b[6A\r\x1b[J" in buffer.getvalue()
 
 
 def test_card_stays_centred_in_a_wide_terminal() -> None:

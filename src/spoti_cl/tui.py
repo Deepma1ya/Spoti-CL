@@ -582,6 +582,17 @@ class SpotiTUI:
             except EOFError:
                 return None
 
+    # -------------------------------------------------------------- repaint
+    def _erase_prompt(self) -> None:
+        """Remove the active prompt so the next one never stacks below it."""
+        if not self.console.is_terminal:
+            return
+        # prompt_toolkit ends its non-full-screen render on the line below the
+        # footer. Six rows up lands on the mode strip; clearing from there
+        # removes the whole card but leaves the wordmark above it intact.
+        self.console.file.write("\x1b[6A\r\x1b[J")
+        self.console.file.flush()
+
     # ----------------------------------------------------------------- run
     def run(self) -> int:
         self.banner()
@@ -592,7 +603,10 @@ class SpotiTUI:
                 break
             if line == MENU_RESULT:
                 self.preferences()
+                if self.console.is_terminal:
+                    self.banner()
                 continue
+            self._erase_prompt()
             line = line.lstrip("\ufeff").strip()
             if line:
                 self.history.append(line)
