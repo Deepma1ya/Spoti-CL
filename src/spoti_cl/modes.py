@@ -8,9 +8,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# One accent for the whole app. Minimalism & Swiss Style: single primary only.
-ACCENT = "#22C55E"
-
 
 @dataclass(frozen=True)
 class Mode:
@@ -30,7 +27,7 @@ MODES: tuple[Mode, ...] = (
         "get",
         "DOWNLOAD",
         "↓",
-        ACCENT,
+        "#fab283",
         "Paste a Spotify link, press enter to download...",
         "grab audio for a link",
         "paste a Spotify link first",
@@ -39,7 +36,7 @@ MODES: tuple[Mode, ...] = (
         "info",
         "INSPECT",
         "◇",
-        ACCENT,
+        "#7dcfff",
         "Paste a link to inspect its tracks...",
         "look inside a link",
         "paste a Spotify link first",
@@ -48,7 +45,7 @@ MODES: tuple[Mode, ...] = (
         "search",
         "SEARCH",
         "⌕",
-        ACCENT,
+        "#bb9af7",
         "Search tracks - start with 'pl' for playlists...",
         "find music on Spotify",
         "type what you want to find",
@@ -57,7 +54,7 @@ MODES: tuple[Mode, ...] = (
         "play",
         "PLAY",
         "▶",
-        ACCENT,
+        "#9ece6a",
         "Paste a link to stream through ffplay...",
         "stream audio straight out",
         "paste a Spotify link first",
@@ -66,7 +63,7 @@ MODES: tuple[Mode, ...] = (
         "files",
         "FILES",
         "▤",
-        ACCENT,
+        "#e0af68",
         "Type a folder to jump into, enter to list...",
         "browse the download folder",
         "",
@@ -75,7 +72,7 @@ MODES: tuple[Mode, ...] = (
         "serve",
         "SERVE",
         "◉",
-        ACCENT,
+        "#ff9e64",
         "Press enter to start the HTTP service...",
         "expose the API for bots",
         "",
@@ -84,7 +81,7 @@ MODES: tuple[Mode, ...] = (
         "doctor",
         "DOCTOR",
         "✚",
-        ACCENT,
+        "#f7768e",
         "Press enter to check the environment...",
         "check tools and metadata",
         "",
@@ -93,7 +90,7 @@ MODES: tuple[Mode, ...] = (
         "config",
         "CONFIG",
         "⚙",
-        ACCENT,
+        "#7aa2f7",
         "Type key=value to change a default, enter to view...",
         "read and change defaults",
         "",
