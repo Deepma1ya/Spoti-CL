@@ -71,6 +71,23 @@ spoti-cl config --set format=mp3  # change a default
 
 ---
 
+## Desktop app (Rust)
+
+A separate minimal GUI lives in `desktop/`. It calls the same `spoti-cl get`
+command, so downloads behave exactly like the CLI. Paste a link, pick a format,
+set the output folder and press Download.
+
+```bash
+cd desktop
+cargo build --release
+cargo run --release
+```
+
+See `desktop/README.md` for details and `desktop/design-system/` for the
+UI Pro Max design system used by the app.
+
+---
+
 ## Interactive shell
 
 Run `spoti-cl` with no arguments (or `spoti-cl shell`) and one warm session

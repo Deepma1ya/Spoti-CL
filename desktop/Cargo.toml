@@ -1,0 +1,9 @@
+[package]
+name = "spoti-cl-desktop"
+version = "0.2.0"
+edition = "2021"
+description = "A minimal desktop front end for Spoti-CL"
+
+[dependencies]
+iced = { version = "0.14", features = ["tokio", "advanced"] }
+tokio = { version = "1", features = ["process", "io-util"] }
