@@ -158,6 +158,8 @@ same setting is available outside the shell with `config --set format=mp3` or
 In a colour terminal the left half of the wordmark is muted grey and the
 right half bright white. Each mode has its own accent colour; the pulse beside
 the mode name animates while the prompt is idle and a `»` flashes on a switch.
+In a wide or full-screen terminal the wordmark, mode strip, card and footer all
+stay centred, and the whole landing stack is centred vertically.
 `ctrl+p` opens the format preferences menu, `ctrl+l` repaints the landing view,
 `ctrl+d` leaves. `help` prints the full mode and command list.
 

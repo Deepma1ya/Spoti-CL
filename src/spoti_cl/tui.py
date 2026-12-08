@@ -53,6 +53,9 @@ _LOGO_RIGHT = "#f2f2f2"
 
 SPINNER_FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 MENU_RESULT = "\x00menu"
+# The card stays at a readable width and centres itself in a wide terminal.
+CARD_MAX_WIDTH = 76
+LANDING_HEIGHT = 18
 
 COMMANDS = ("get", "info", "stream", "search", "serve", "doctor", "config", "version")
 BUILTINS = ("help", "exit", "quit", "clear", "cd", "pwd", "ls", "play", "verbose", "update")
@@ -77,6 +80,20 @@ def looks_like_link(token: str) -> bool:
     return lowered.startswith(("http://", "https://", "spotify:")) and (
         "spotify.com" in lowered or lowered.startswith("spotify:")
     )
+
+
+def card_margin(columns: int, max_width: int = CARD_MAX_WIDTH) -> int:
+    """Return the left/right gutter that keeps the card centred."""
+    if columns <= max_width:
+        return 1 if columns < 20 else 2
+    return (columns - max_width) // 2
+
+
+def landing_padding(rows: int) -> int:
+    """Return the blank rows that centre the whole landing stack vertically."""
+    if rows <= LANDING_HEIGHT:
+        return 2
+    return max(2, (rows - LANDING_HEIGHT) // 2)
 
 
 def build_logo(word: str = "spoti-cl") -> list[str]:
@@ -269,9 +286,11 @@ class SpotiTUI:
         if self.console.is_terminal:
             os.system("cls" if os.name == "nt" else "clear")
 
-        # Headroom above the wordmark, then the two-tone ANSI block logo.
-        self.console.print()
-        self.console.print()
+        # Centre the whole stack vertically in a tall/full-screen terminal,
+        # then keep the wordmark centred horizontally.
+        top = landing_padding(self.console.size.height) if self.console.is_terminal else 2
+        for _ in range(top):
+            self.console.print()
         if self.console.width >= _ART_WIDTH + 2:
             gutter = " " * ((self.console.width - _ART_WIDTH) // 2)
             for row in logo_text():
@@ -333,7 +352,7 @@ class SpotiTUI:
             )
             area.buffer.cursor_position = 0
 
-            margin = 7 if self.console.width >= 64 else 1
+            margin = card_margin(self.console.width)
 
             def footer() -> list[tuple[str, str]]:
                 tail = self._short_cwd()

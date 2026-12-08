@@ -3,15 +3,35 @@
 from __future__ import annotations
 
 from spoti_cl.tui import (
+    CARD_MAX_WIDTH,
     SPINNER_FRAMES,
     _ART,
     _LOGO_LEFT,
     _LOGO_RIGHT,
     build_logo,
+    card_margin,
+    landing_padding,
     logo_text,
     looks_like_link,
     split_command,
 )
+
+
+def test_card_stays_centred_in_a_wide_terminal() -> None:
+    assert card_margin(200) == (200 - CARD_MAX_WIDTH) // 2
+    assert card_margin(CARD_MAX_WIDTH) == 2
+    assert card_margin(12) == 1
+    # Equal gutters keep the card on the console's centre line.
+    columns = 160
+    margin = card_margin(columns)
+    assert columns - 2 * margin <= CARD_MAX_WIDTH
+    assert abs((margin + (columns - 2 * margin) // 2) - columns // 2) <= 1
+
+
+def test_landing_stack_is_centred_vertically_in_a_tall_terminal() -> None:
+    assert landing_padding(24) == 3
+    assert landing_padding(40) == (40 - 18) // 2
+    assert landing_padding(12) == 2
 
 
 def test_logo_rows_match_the_art_block() -> None:
