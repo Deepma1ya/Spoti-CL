@@ -126,12 +126,14 @@ Press `tab` to cycle modes; each one owns a job and runs when you press enter:
 command name such as `info <link>` still works in any mode, so scripts and old
 habits keep working.
 
-**Preferred format:** press `ctrl+p` to open the preferences menu and pick
-`best`, `mp3`, `flac`, `opus`, `m4a`, `aac` or `wav`. The choice is saved and
-shown as `fmt:<name>` in the mode strip; every later download uses it. `best`
-keeps the source container untouched; the others transcode with ffmpeg. The
-same setting is available outside the shell with `config --set format=mp3` or
-`SPOTICL_FORMAT=flac`.
+**Ctrl+P command palette:** a centred, searchable panel like OpenCode's. Type
+to filter, `up`/`down` to move, `enter` to run, `esc` to close. It groups
+Suggested commands, all eight modes, every download format and system actions,
+so the preferred format can be changed there too. The chosen format is saved
+and shown as `fmt:<name>` in the mode strip; every later download uses it.
+`best` keeps the source container untouched; the others transcode with ffmpeg.
+The same setting is available outside the shell with `config --set format=mp3`
+or `SPOTICL_FORMAT=flac`.
 
 ```console
   ██████  ██▓███   ▒█████  ▄▄▄█████▓ ██▓       ▄████▄   ██▓

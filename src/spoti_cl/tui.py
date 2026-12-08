@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import os
 import shlex
+from dataclasses import dataclass
 import shutil
 import subprocess
 import sys
@@ -59,6 +60,53 @@ LANDING_HEIGHT = 18
 MIN_COLUMNS = 80
 MIN_ROWS = 22
 
+
+@dataclass(frozen=True)
+class PaletteItem:
+    """One row in the Ctrl+P command palette."""
+
+    label: str
+    hint: str
+    action: str
+
+
+PALETTE_SECTIONS: tuple[tuple[str, tuple[PaletteItem, ...]], ...] = (
+    (
+        "Suggested",
+        (
+            PaletteItem("Download a link", "tab", "mode:get"),
+            PaletteItem("Inspect a link", "02", "mode:info"),
+            PaletteItem("Search tracks", "03", "mode:search"),
+            PaletteItem("Open preferences", "ctrl+p", "palette:prefs"),
+        ),
+    ),
+    (
+        "Modes",
+        tuple(
+            PaletteItem(mode.name.title(), f"{index:02d}", f"mode:{mode.key}")
+            for index, mode in enumerate(MODES, 1)
+        ),
+    ),
+    (
+        "Download format",
+        tuple(
+            PaletteItem(format_label(fmt), "", f"format:{fmt}") for fmt in FORMATS
+        ),
+    ),
+    (
+        "System",
+        (
+            PaletteItem("Browse download folder", "", "cmd:ls"),
+            PaletteItem("Start HTTP service", "", "cmd:serve"),
+            PaletteItem("Check the environment", "", "cmd:doctor"),
+            PaletteItem("Show configuration", "", "cmd:config"),
+            PaletteItem("Command list", "?", "cmd:help"),
+            PaletteItem("Clear landing view", "ctrl+l", "cmd:clear"),
+            PaletteItem("Exit", "ctrl+d", "cmd:exit"),
+        ),
+    ),
+)
+
 COMMANDS = ("get", "info", "stream", "search", "serve", "doctor", "config", "version")
 BUILTINS = ("help", "exit", "quit", "clear", "cd", "pwd", "ls", "play", "verbose", "update")
 
@@ -95,6 +143,17 @@ def terminal_size(console: Console | None = None) -> tuple[int, int]:
     if console is not None:
         return console.width, console.height
     return 80, 24
+
+
+def palette_items(query: str = "") -> list[PaletteItem]:
+    """Flatten the palette, optionally filtered by the search text."""
+    needle = query.strip().lower()
+    return [
+        item
+        for _, entries in PALETTE_SECTIONS
+        for item in entries
+        if not needle or needle in item.label.lower() or needle in item.action
+    ]
 
 
 def card_margin(columns: int, max_width: int = CARD_MAX_WIDTH) -> int:
@@ -393,7 +452,7 @@ class SpotiTUI:
                     ("class:key", "enter"),
                     ("class:hint", " run  ·  "),
                     ("class:key", "ctrl+p"),
-                    ("class:hint", " prefs"),
+                    ("class:hint", " cmds"),
                 ]
                 right_width = sum(len(part) for _, part in right)
                 left_width = 3 + len(tail)
@@ -622,7 +681,9 @@ class SpotiTUI:
                 self.console.print()
                 break
             if line == MENU_RESULT:
-                self.preferences()
+                action = self.command_palette()
+                if action and self.run_palette_action(action):
+                    break
                 if self.console.is_terminal:
                     self.banner()
                 continue
@@ -791,6 +852,152 @@ class SpotiTUI:
                     )
                 )
 
+    def command_palette(self) -> str | None:
+        """Open a centred, searchable command palette like the reference."""
+        from prompt_toolkit.application import Application
+        from prompt_toolkit.key_binding import KeyBindings
+        from prompt_toolkit.layout.containers import HSplit, VSplit, Window
+        from prompt_toolkit.layout.controls import FormattedTextControl
+        from prompt_toolkit.layout.dimension import Dimension
+        from prompt_toolkit.layout.layout import Layout
+        from prompt_toolkit.styles import Style
+        from prompt_toolkit.widgets import Frame, TextArea
+
+        selected = {"index": 0}
+        search = TextArea(prompt="> ", height=1, multiline=False, style="class:search")
+
+        def matches() -> list[PaletteItem]:
+            return palette_items(search.text)
+
+        def render_rows() -> list[tuple[str, str]]:
+            visible = matches()
+            if not visible:
+                return [("class:dim", "  no matching commands")]
+            selected["index"] = min(selected["index"], len(visible) - 1)
+            fragments: list[tuple[str, str]] = []
+            position = 0
+            for section, entries in PALETTE_SECTIONS:
+                shown = [
+                    item
+                    for item in entries
+                    if item in visible
+                ]
+                if not shown:
+                    continue
+                fragments.append(("class:section", f" {section}"))
+                fragments.append(("", "\n"))
+                for item in shown:
+                    active = position == selected["index"]
+                    row_style = "class:selected" if active else "class:item"
+                    hint_style = "class:selectedkey" if active else "class:key"
+                    fragments.append((row_style, f" {item.label[:46]:<48}"))
+                    fragments.append((hint_style, item.hint))
+                    fragments.append(("", "\n"))
+                    position += 1
+            return fragments
+
+        def header() -> list[tuple[str, str]]:
+            return [
+                ("bold", " Commands"),
+                ("", " " * 44),
+                ("class:dim", "esc"),
+            ]
+
+        rows = Window(
+            content=FormattedTextControl(render_rows),
+            height=Dimension(min=3, max=26),
+        )
+        body = HSplit(
+            [
+                Window(content=FormattedTextControl(header), height=1),
+                Window(height=1),
+                search,
+                rows,
+            ]
+        )
+        panel = Frame(body=body, width=64, style="class:palette")
+        root = HSplit(
+            [
+                Window(height=Dimension(weight=1)),
+                VSplit(
+                    [
+                        Window(width=Dimension(weight=1)),
+                        panel,
+                        Window(width=Dimension(weight=1)),
+                    ]
+                ),
+                Window(height=Dimension(weight=1)),
+            ]
+        )
+
+        keys = KeyBindings()
+
+        @keys.add("down", eager=True)
+        def _down(event: Any) -> None:
+            selected["index"] = min(selected["index"] + 1, max(0, len(matches()) - 1))
+            event.app.invalidate()
+
+        @keys.add("up", eager=True)
+        def _up(event: Any) -> None:
+            selected["index"] = max(0, selected["index"] - 1)
+            event.app.invalidate()
+
+        @keys.add("enter", eager=True)
+        def _accept(event: Any) -> None:
+            visible = matches()
+            if visible:
+                event.app.exit(result=visible[selected["index"]].action)
+
+        @keys.add("escape", eager=True)
+        def _cancel(event: Any) -> None:
+            event.app.exit(result=None)
+
+        @keys.add("c-c", eager=True)
+        def _interrupt(event: Any) -> None:
+            event.app.exit(result=None)
+
+        application = Application(
+            layout=Layout(root, focused_element=search),
+            key_bindings=keys,
+            style=Style(
+                [
+                    ("palette", "bg:#1e1e1e #e6e6e6"),
+                    ("frame.border", "#3c3c3c"),
+                    ("section", "bold #bb9af7"),
+                    ("item", "#c8c8c8"),
+                    ("selected", "bg:#fab283 #1a1a1a"),
+                    ("selectedkey", "bg:#fab283 #1a1a1a"),
+                    ("key", "#7a7a7a"),
+                    ("dim", "#6f6f6f"),
+                    ("search", "bg:#1e1e1e #e6e6e6"),
+                ]
+            ),
+            full_screen=True,
+            mouse_support=False,
+        )
+        return application.run()
+
+    def run_palette_action(self, action: str) -> bool:
+        """Apply a palette choice. Returns True when the shell should exit."""
+        if action.startswith("mode:"):
+            key = action.split(":", 1)[1]
+            if key in MODE_KEYS:
+                self.mode_index = MODE_KEYS.index(key)
+                self._mode_changed = time.monotonic()
+        elif action.startswith("format:"):
+            fmt = action.split(":", 1)[1]
+            self.config.format = fmt
+            self.config.save()
+            self._toast = (f"format -> {fmt} · saved", time.monotonic())
+        elif action == "palette:prefs":
+            self.preferences()
+        elif action.startswith("cmd:"):
+            command = action.split(":", 1)[1]
+            if command == "exit":
+                return True
+            self.dispatch(command)
+        return False
+
     def preferences(self) -> None:
         """Open the Ctrl+P menu and persist the chosen download format."""
         try:
@@ -824,7 +1031,7 @@ class SpotiTUI:
         self.console.print(table)
         self.console.print(
             Text(
-                "  tab / shift+tab cycles modes · enter runs · ctrl+p preferences · up/down recalls input",
+                "  tab / shift+tab cycles modes · enter runs · ctrl+p commands · up/down recalls input",
                 "bright_black",
             )
         )
