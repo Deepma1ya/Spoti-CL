@@ -14,10 +14,20 @@ spoti-cl stream "https://open.spotify.com/track/..." | ffmpeg -i pipe:0 -f s16le
 
 ## Install / uninstall in one command
 
-| what | Windows (PowerShell) |
-|-|-|
-| **Install or update** | `powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Deepma1ya/Spoti-CL/main/install.ps1 \| iex"` |
-| **Uninstall** | `powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Deepma1ya/Spoti-CL/main/uninstall.ps1 \| iex"` |
+GitHub puts a **copy button** on the top-right of each command block below —
+hover it on desktop or tap the block on mobile.
+
+### Install or update — Windows
+
+```powershell
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Deepma1ya/Spoti-CL/main/install.ps1 | iex"
+```
+
+### Uninstall — Windows
+
+```powershell
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Deepma1ya/Spoti-CL/main/uninstall.ps1 | iex"
+```
 
 Open a **new** terminal after either command. No Python install, no repo clone
 and no admin rights needed — the installer handles Python, `ffmpeg` guidance,
